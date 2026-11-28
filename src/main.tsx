@@ -1,9 +1,19 @@
 import { StrictMode } from 'react'
+import 'leaflet/dist/leaflet.css'
 import { createRoot } from 'react-dom/client'
 import './style/index.css'
 import App from './App.tsx'
+import { startKoreanWrap } from './utils/koreanWrap.ts'
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!
+
+// "끌 수 있어요" 같은 말 덩어리가 줄바꿈으로 갈라지지 않게
+// 브라우저 기본 경고 말풍선은 쓰지 않아요 (입력칸 밑 문구로 보여줘요)
+document.addEventListener('invalid', (e) => e.preventDefault(), true)
+
+startKoreanWrap(root)
+
+createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>,
