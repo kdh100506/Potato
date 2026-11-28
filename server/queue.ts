@@ -8,18 +8,27 @@ export type TicketStatus = 'waiting' | 'called' | 'shooting' | 'done' | 'cancell
 
 export type ZoneRow = {
   id: string
+  place_id: string
   name: string
   region: string
   address: string
   description: string
-  emoji: string
+  emoji: string // 아이콘 이름 (Google Material Symbols)
+  tags: string // 관광지가 정한 안내 태그 (JSON 배열)
+  photo_url: string | null // 대표 사진
+  kiosk_token_hash: string | null // 셀프 인증 태블릿 연결
+  lat: number | null // 지도 위치
+  lng: number | null
   max_shoot_sec: number
   call_grace_sec: number
-  partner_code: string
-  partner_pin: string
-  place_name: string
   active: number
   accepting: number
+  created_at: number
+  place_title: string // 소속 관광지 이름 (JOIN)
+  place_category: string // 소속 관광지 종류 (JOIN)
+  place_lat: number | null // 소속 관광지 위치 (JOIN)
+  place_lng: number | null
+  place_active: number
 }
 
 export type TicketRow = {
@@ -29,28 +38,41 @@ export type TicketRow = {
   name: string
   party_size: number
   device_id: string
+  user_id: string | null // 예약한 계정
   status: TicketStatus
+  checkin_code: string | null
   created_at: number
   called_at: number | null
   shoot_started_at: number | null
   finished_at: number | null
 }
 
+/** 관광지 종류별 아이콘 (포토존 아이콘은 관광지 종류를 따라가요 · src/utils/categories.ts 와 같게) */
+const CATEGORY_ICON: Record<string, string> = {
+  nature: 'landscape', sea: 'sailing', heritage: 'temple_buddhist', culture: 'palette', city: 'location_city',
+  park: 'local_florist', village: 'storefront', theme: 'attractions', etc: 'place',
+}
+
+const ZONE_SELECT = 'SELECT z.*, p.name AS place_title, p.category AS place_category, p.lat AS place_lat, p.lng AS place_lng, p.active AS place_active FROM zones z JOIN places p ON p.id = z.place_id'
+
 export const sql = {
-  allZones: db.prepare('SELECT * FROM zones ORDER BY region, name'),
-  activeZones: db.prepare('SELECT * FROM zones WHERE active = 1 ORDER BY region, name'),
-  zone: db.prepare('SELECT * FROM zones WHERE id = ?'),
+  allZones: db.prepare(`${ZONE_SELECT} ORDER BY z.region, z.name`),
+  publicZones: db.prepare(`${ZONE_SELECT} WHERE z.active = 1 AND p.active = 1 ORDER BY z.region, z.name`),
+  placeZones: db.prepare(`${ZONE_SELECT} WHERE z.place_id = ? ORDER BY z.created_at, z.name`),
+  zone: db.prepare(`${ZONE_SELECT} WHERE z.id = ?`),
   ticket: db.prepare('SELECT * FROM tickets WHERE id = ?'),
   openTickets: db.prepare(
     "SELECT * FROM tickets WHERE zone_id = ? AND status IN ('waiting', 'called', 'shooting') ORDER BY number",
   ),
-  deviceOpenTicket: db.prepare(
-    "SELECT id FROM tickets WHERE zone_id = ? AND device_id = ? AND status IN ('waiting', 'called', 'shooting')",
+  userOpenTicket: db.prepare(
+    "SELECT id FROM tickets WHERE zone_id = ? AND user_id = ? AND status IN ('waiting', 'called', 'shooting')",
   ),
+  userTickets: db.prepare('SELECT * FROM tickets WHERE user_id = ? ORDER BY created_at DESC LIMIT 30'),
   nextNumber: db.prepare('SELECT COALESCE(MAX(number), 0) + 1 AS n FROM tickets WHERE zone_id = ? AND created_at >= ?'),
   insertTicket: db.prepare(
-    "INSERT INTO tickets (id, zone_id, number, name, party_size, device_id, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'waiting', ?)",
+    "INSERT INTO tickets (id, zone_id, number, name, party_size, device_id, user_id, checkin_code, status, created_at) VALUES (?, ?, ?, ?, ?, '', ?, ?, 'waiting', ?)",
   ),
+  setCheckinCode: db.prepare('UPDATE tickets SET checkin_code = ? WHERE id = ?'),
   call: db.prepare("UPDATE tickets SET status = 'called', called_at = ? WHERE id = ?"),
   startShoot: db.prepare("UPDATE tickets SET status = 'shooting', shoot_started_at = ? WHERE id = ?"),
   end: db.prepare('UPDATE tickets SET status = ?, finished_at = ? WHERE id = ?'),
@@ -61,6 +83,7 @@ export const sql = {
       ORDER BY finished_at DESC LIMIT 20
     )`),
   todayStats: db.prepare('SELECT status, COUNT(*) AS n FROM tickets WHERE zone_id = ? AND created_at >= ? GROUP BY status'),
+  rating: db.prepare('SELECT AVG(rating) AS avg, COUNT(*) AS n FROM reviews WHERE zone_id = ?'),
 }
 
 export const getZone = (id: string) => sql.zone.get(id) as ZoneRow | undefined
@@ -76,7 +99,7 @@ export function startOfToday() {
 
 // 포토존마다 한 번에 한 팀만 촬영한다.
 // 1) 촬영 중인 팀이 최대 촬영 시간을 넘기면 자동 종료 (알박기 방지)
-// 2) 호출된 팀이 정해진 시간 안에 도착(체크인)하지 않으면 노쇼 처리
+// 2) 호출된 팀이 정해진 시간 안에 QR 인증을 하지 않으면 노쇼 처리
 // 3) 비어 있으면 대기 1번을 호출
 export function advanceZone(zone: ZoneRow, now = Date.now()): boolean {
   let changed = false
@@ -116,10 +139,21 @@ function activeRemainingSec(zone: ZoneRow, active: TicketRow | undefined, now: n
   return MOVE_SEC / 2 + avgShootSec(zone)
 }
 
+/** 대기 팀 수 → 혼잡도: 여유 / 보통 / 혼잡 / 포화 */
 function congestionOf(waitingCount: number) {
   if (waitingCount <= 2) return 'low'
   if (waitingCount <= 7) return 'mid'
-  return 'high'
+  if (waitingCount <= 14) return 'high'
+  return 'full'
+}
+
+export function parseTags(raw: string | null | undefined): string[] {
+  try {
+    const v = JSON.parse(raw ?? '[]')
+    return Array.isArray(v) ? v.filter((t) => typeof t === 'string') : []
+  } catch {
+    return []
+  }
 }
 
 export function zoneSummary(zone: ZoneRow, now = Date.now()) {
@@ -127,17 +161,28 @@ export function zoneSummary(zone: ZoneRow, now = Date.now()) {
   const waiting = open.filter((t) => t.status === 'waiting')
   const active = open.find(isActive)
   const cycleSec = avgShootSec(zone) + MOVE_SEC
+  const rating = sql.rating.get(zone.id) as { avg: number | null; n: number }
   return {
     id: zone.id,
+    placeId: zone.place_id,
+    rating: rating.avg === null ? null : Math.round(rating.avg * 10) / 10,
+    reviewCount: rating.n,
+    placeName: zone.place_title,
+    category: zone.place_category,
     name: zone.name,
-    placeName: zone.place_name,
     region: zone.region,
     address: zone.address,
     description: zone.description,
-    emoji: zone.emoji,
+    icon: CATEGORY_ICON[zone.place_category] ?? 'place',
+    tags: parseTags(zone.tags),
+    photo: zone.photo_url ?? null,
+    location: zone.lat !== null && zone.lng !== null ? { lat: zone.lat, lng: zone.lng } : null,
+    placeLocation: zone.place_lat !== null && zone.place_lng !== null ? { lat: zone.place_lat, lng: zone.place_lng } : null,
     maxShootSec: zone.max_shoot_sec,
     callGraceSec: zone.call_grace_sec,
     accepting: zone.accepting === 1,
+    kioskConnected: !!zone.kiosk_token_hash,
+    active: zone.active === 1,
     avgShootSec: avgShootSec(zone),
     waitingCount: waiting.length,
     nowServing: active ? { number: active.number, status: active.status } : null,

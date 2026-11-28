@@ -4,25 +4,32 @@
 // server/
 // ├── index.ts          서버 시작 · 라우팅 · 빌드된 화면 제공
 // ├── db.ts             테이블 생성 · 시연용 데이터
-// ├── auth.ts           PIN 해시 · 토큰 · 파트너 코드
+// ├── auth.ts           비밀번호 해시 · 토큰 · 코드 생성
+// ├── session.ts        로그인 세션 · 권한 확인
 // ├── http.ts           요청/응답 도우미
 // ├── queue.ts          대기열 규칙 · 실시간 알림
 // └── routes/
-//     ├── public.ts     관광객용 (포토존 조회 · 줄서기)
-//     ├── partner.ts    관광지 파트너용 (제휴 신청 · 현장 관리)
-//     └── master.ts     서비스 운영자용 (신청 심사 · 포토존 관리)
+//     ├── auth.ts       회원가입 · 로그인 · 내 정보
+//     ├── reviews.ts    후기 (쓰기 · 수정 · 삭제)
+//     ├── public.ts     사용자 (포토존 목록 · 예약 현황 · 예약 · 내 QR)
+//     ├── place.ts      관광지 관리자 (제휴 요청 · 포토존 등록 · 예약 목록 · QR 확인)
+//     └── master.ts     서비스 관리자 (제휴 수락/거절 · 관광지 등록 · 권한 부여)
 import http from 'node:http'
 import type { ServerResponse } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { HttpError, send } from './http.ts'
+import { serveUpload } from './uploads.ts'
 import type { Ctx } from './http.ts'
 import { sql, advanceZone, broadcast, sseClients } from './queue.ts'
 import type { ZoneRow } from './queue.ts'
+import { authRoutes } from './routes/auth.ts'
 import { publicRoutes } from './routes/public.ts'
-import { partnerRoutes } from './routes/partner.ts'
-import { masterRoutes, MASTER_PIN } from './routes/master.ts'
+import { reviewRoutes } from './routes/reviews.ts'
+import { placeRoutes } from './routes/place.ts'
+import { masterRoutes } from './routes/master.ts'
+import { kioskRoutes } from './routes/kiosk.ts'
 
 const PORT = Number(process.env.PORT ?? 3001)
 const DIST_DIR = fileURLToPath(new URL('../dist/', import.meta.url))
@@ -39,7 +46,7 @@ setInterval(() => {
   for (const res of sseClients) res.write(': ping\n\n')
 }, 25000)
 
-const routes = [publicRoutes, partnerRoutes, masterRoutes]
+const routes = [authRoutes, reviewRoutes, publicRoutes, placeRoutes, masterRoutes, kioskRoutes]
 
 async function handleApi(ctx: Ctx) {
   for (const route of routes) if (await route(ctx)) return
@@ -81,6 +88,7 @@ const server = http.createServer(async (req, res) => {
   const method = req.method ?? 'GET'
   try {
     if (path.startsWith('/api/')) await handleApi({ req, res, method, path })
+    else if (path.startsWith('/uploads/')) await serveUpload(res, path)
     else await serveStatic(res, path)
   } catch (err) {
     if (err instanceof HttpError) return send(res, err.status, { error: err.message })
@@ -89,7 +97,16 @@ const server = http.createServer(async (req, res) => {
   }
 })
 
+server.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\n❌ ${PORT}번 포트를 이미 다른 프로그램이 쓰고 있어요. 예전에 켠 포테이토 서버가 남아 있을 수 있어요.`)
+    console.error(`   끄는 방법: kill $(lsof -t -iTCP:${PORT} -sTCP:LISTEN)\n`)
+    process.exit(1)
+  }
+  throw err
+})
+
 server.listen(PORT, () => {
   console.log(`🥔 포테이토 서버 실행 중: http://localhost:${PORT}`)
-  console.log(`   운영자 PIN: ${MASTER_PIN}  ·  시연용 파트너 로그인: 코드 HALLASAN / PIN 1234`)
+  console.log('   시연용 계정 · 서비스 관리자 admin / admin1234 · 관광지 관리자 halla / potato1234 · 사용자 demo / potato1234')
 })
