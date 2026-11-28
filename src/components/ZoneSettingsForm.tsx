@@ -1,35 +1,48 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { Button, SelectField, TextField } from './ui/index.ts'
 import type { Zone, ZoneSettings } from '../types/index.ts'
+import { fmtMin, GRACE_OPTIONS, SHOOT_OPTIONS } from '../utils/format.ts'
 
-type Props = { zone: Zone; onSave: (settings: Partial<ZoneSettings>) => void }
+/** 선택지에 현재 값이 없으면 끼워 넣기 */
+const withValue = (options: number[], v: number) => (options.includes(v) ? options : [...options, v].sort((a, b) => a - b))
 
-/** 포토존 운영 규칙(촬영 시간 · 도착 대기 시간 · 소개) 수정 폼 */
+type Props = { zone: Zone; onSave: (settings: Partial<ZoneSettings>) => Promise<unknown> }
+
+/** 포토존 운영 규칙(촬영 시간 · 도착 대기 시간 · 소개) 수정 */
 export default function ZoneSettingsForm({ zone, onSave }: Props) {
   const [maxShootSec, setMaxShootSec] = useState(zone.maxShootSec)
   const [callGraceSec, setCallGraceSec] = useState(zone.callGraceSec)
   const [description, setDescription] = useState(zone.description)
+  const [busy, setBusy] = useState(false)
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault()
-    onSave({ maxShootSec, callGraceSec, description })
+    setBusy(true)
+    await onSave({ maxShootSec, callGraceSec, description }).finally(() => setBusy(false))
   }
 
   return (
-    <form className="settings" onSubmit={submit}>
-      <label>
-        팀당 최대 촬영 시간 (초)
-        <input type="number" min={30} max={600} step={10} value={maxShootSec} onChange={(e) => setMaxShootSec(Number(e.target.value))} />
-      </label>
-      <label>
-        호출 후 도착 대기 시간 (초)
-        <input type="number" min={60} max={1800} step={30} value={callGraceSec} onChange={(e) => setCallGraceSec(Number(e.target.value))} />
-      </label>
-      <label>
-        한 줄 소개
-        <input value={description} maxLength={100} onChange={(e) => setDescription(e.target.value)} />
-      </label>
-      <button className="btn primary">설정 저장</button>
+    <form className="form" onSubmit={submit}>
+      <SelectField
+        label="팀당 최대 촬영 시간"
+        value={maxShootSec}
+        options={withValue(SHOOT_OPTIONS, maxShootSec).map((s) => ({ value: s, label: fmtMin(s) }))}
+        onChange={setMaxShootSec}
+      />
+      <SelectField
+        label="호출 후 도착 대기 시간"
+        help="이 시간 안에 QR 인증을 하지 않으면 다음 팀으로 넘어가요."
+        value={callGraceSec}
+        options={withValue(GRACE_OPTIONS, callGraceSec).map((s) => ({ value: s, label: fmtMin(s) }))}
+        onChange={setCallGraceSec}
+      />
+      <TextField label="한 줄 소개" value={description} maxLength={100} onChange={(e) => setDescription(e.target.value)} />
+      <div className="modal-actions">
+        <Button type="submit" block loading={busy}>
+          설정 저장
+        </Button>
+      </div>
     </form>
   )
 }

@@ -1,0 +1,141 @@
+import { useState } from 'react'
+import { placeApi } from '../../services/api.ts'
+import PlaceInfoEditor from '../../components/PlaceInfoEditor.tsx'
+import StaffManager from '../../components/StaffManager.tsx'
+import ExitPinForm from '../../components/ExitPinForm.tsx'
+import { handleAuthError } from '../../services/placeAuth.ts'
+import { useLive } from '../../hooks/useLive.ts'
+import { useAuth } from '../../hooks/useAuth.ts'
+import { fmtWait } from '../../utils/format.ts'
+import { categoryOf } from '../../utils/categories.ts'
+import CongestionBadge from '../../components/CongestionBadge.tsx'
+import {
+  Button, Callout, Card, EmptyState, IconBox, ListRow, Loading, Modal, StatGrid, Top,
+} from '../../components/ui/index.ts'
+
+/** 관광지 관리자 홈: 우리 포토존들의 현재 상태 */
+export default function PlaceHome() {
+  const { user } = useAuth()
+  const { data, error, refresh } = useLive(() => placeApi.me().catch(handleAuthError), [user?.placeId])
+  const [editingInfo, setEditingInfo] = useState(false)
+  const [staffOpen, setStaffOpen] = useState(false)
+  const [pinOpen, setPinOpen] = useState(false)
+
+  if (!data) return error ? <Callout tone="error">{error}</Callout> : <Loading />
+
+  const { place, zones, role, hasExitPin } = data
+  const isAdmin = role === 'admin'
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { id: _id, ...placeForm } = place
+  const totalWaiting = zones.reduce((n, z) => n + z.waitingCount, 0)
+  const totalDone = zones.reduce((n, z) => n + (z.today.done ?? 0), 0)
+  const busiest = zones.filter((z) => z.congestion === 'full' || z.congestion === 'high').length
+
+  return (
+    <>
+      <Top upper={isAdmin ? '관광지 관리자' : '관광지 직원'} title={place.name} subtitle={place.address} />
+
+      <StatGrid
+        items={[
+          { label: '전체 대기', value: `${totalWaiting}팀`, tone: 'primary', icon: 'groups' },
+          { label: '오늘 촬영', value: `${totalDone}팀`, icon: 'photo_camera' },
+          { label: '혼잡·포화', value: `${busiest}곳`, tone: busiest ? 'red' : undefined, icon: 'warning' },
+        ]}
+      />
+
+      <Card flush grid title={`포토존 ${zones.length}곳`} right={<Button size="sm" variant="secondary" href="#/place/zones/new">+ 등록</Button>}>
+        {zones.map((z) => (
+          <ListRow
+            key={z.id}
+            href={`#/place/zone/${z.id}`}
+            left={<IconBox icon={z.icon} grey={!z.active} />}
+            title={z.name}
+            description={
+              <span className="zone-meta">
+                <span>
+                  대기 <b>{z.waitingCount}팀</b>
+                </span>
+                <span>{z.nowServing ? `${z.nowServing.number}번 진행 중` : '진행 중인 팀 없음'}</span>
+                {z.waitingCount > 0 && <span>예상 {fmtWait(z.estWaitSec)}</span>}
+                {!z.active && <span>· 비공개</span>}
+              </span>
+            }
+            right={<CongestionBadge zone={z} />}
+          />
+        ))}
+        {zones.length === 0 && (
+          <EmptyState
+            icon="add_a_photo"
+            title="아직 등록한 포토존이 없어요"
+            description="포토존을 등록하면 바로 사용자 앱에 공개돼요."
+            action={<Button size="md" href="#/place/zones/new">포토존 등록하기</Button>}
+          />
+        )}
+      </Card>
+
+      {staffOpen && (
+        <Modal title="직원 관리" onClose={() => setStaffOpen(false)}>
+          <StaffManager />
+        </Modal>
+      )}
+
+      {pinOpen && (
+        <Modal title="나가기 비밀번호" onClose={() => setPinOpen(false)}>
+          <ExitPinForm
+            hasPin={hasExitPin}
+            onDone={() => {
+              setPinOpen(false)
+              refresh()
+            }}
+          />
+        </Modal>
+      )}
+
+      {editingInfo && isAdmin && (
+        <Modal title="관광지 정보 수정" onClose={() => setEditingInfo(false)}>
+          <PlaceInfoEditor
+            initial={placeForm}
+            onCancel={() => setEditingInfo(false)}
+            onSave={async (info) => {
+              await placeApi.updatePlace(info)
+              setEditingInfo(false)
+              refresh()
+            }}
+          />
+        </Modal>
+      )}
+
+      <Card flush>
+        {isAdmin ? (
+          <>
+            <ListRow
+              left={<IconBox icon="group" grey />}
+              title="직원 관리"
+              description="직원 계정을 추가하면 포토존 운영을 함께 할 수 있어요."
+              onClick={() => setStaffOpen(true)}
+            />
+            <ListRow
+              left={<IconBox icon="lock" grey />}
+              title="나가기 비밀번호"
+              description={hasExitPin ? '설정됨 · QR 스캐너와 태블릿을 닫을 때 필요해요' : '설정 안 됨 · 고객이 스캐너 화면을 닫을 수 있어요'}
+              onClick={() => setPinOpen(true)}
+            />
+            <ListRow
+              left={<IconBox icon="edit_location_alt" grey />}
+              title="관광지 정보 수정"
+              description={`${categoryOf(place.category).label} · ${place.contactName || '담당자 없음'} · ${place.contactPhone || '-'}`}
+              onClick={() => setEditingInfo(true)}
+            />
+          </>
+        ) : (
+          <ListRow
+            left={<IconBox icon="badge" grey />}
+            title="직원 계정이에요"
+            description="관광지 정보 수정과 직원 관리는 관광지 관리자만 할 수 있어요."
+          />
+        )}
+        <ListRow href="#/me" left={<IconBox icon="manage_accounts" grey />} title="내 계정" description={user ? `${user.name} · @${user.username}` : undefined} />
+      </Card>
+    </>
+  )
+}
