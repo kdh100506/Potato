@@ -1,30 +1,34 @@
+import { IconBox, ListRow } from './ui/index.ts'
+import CongestionBadge from './CongestionBadge.tsx'
 import type { Zone } from '../types/index.ts'
-import { congestionLabel, fmtWait, statusLabel } from '../utils/format.ts'
+import { fmtWait } from '../utils/format.ts'
 
-export default function ZoneCard({ zone: z }: { zone: Zone }) {
+/** 포토존 목록 한 줄 */
+export default function ZoneCard({ zone: z, href }: { zone: Zone; href?: string }) {
+  const busy = z.waitingCount > 0 || z.nowServing
   return (
-    <a className="zone-card" href={`#/zone/${z.id}`}>
-      <div className="zone-emoji">{z.emoji}</div>
-      <div className="zone-info">
-        <div className="zone-top">
-          <span className="region">{z.region}</span>
-          <span className={`badge ${z.congestion}`}>{congestionLabel[z.congestion]}</span>
-        </div>
-        <h3>{z.name}</h3>
-        <div className="zone-meta">
-          <span>
-            대기 <b>{z.waitingCount}</b>팀
-          </span>
-          <span>
-            예상 <b>{z.waitingCount || z.nowServing ? fmtWait(z.estWaitSec) : '바로 가능'}</b>
-          </span>
-          {z.nowServing && (
-            <span>
-              {z.nowServing.number}번 {statusLabel[z.nowServing.status]}
+    <ListRow
+      href={href ?? `#/zone/${z.id}`}
+      left={<IconBox icon={z.icon} />}
+      title={z.name}
+      description={
+        <span className="zone-meta">
+          {z.rating !== null ? (
+            <span className="zone-meta-rating">
+              ★ <b>{z.rating.toFixed(1)}</b> ({z.reviewCount})
             </span>
+          ) : (
+            <span>{z.placeName}</span>
           )}
-        </div>
-      </div>
-    </a>
+          <span>
+            대기 <b>{z.waitingCount}팀</b>
+          </span>
+          <span>
+            <b>{busy ? fmtWait(z.estWaitSec) : '바로 가능'}</b>
+          </span>
+        </span>
+      }
+      right={<CongestionBadge zone={z} />}
+    />
   )
 }

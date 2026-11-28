@@ -22,7 +22,14 @@ export function fmtDate(ms: number) {
   return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-export const congestionLabel: Record<Congestion, string> = { low: '여유', mid: '보통', high: '혼잡' }
+export const congestionLabel: Record<Congestion, string> = { low: '여유', mid: '보통', high: '혼잡', full: '포화' }
+export const congestionTone = { low: 'green', mid: 'blue', high: 'orange', full: 'red' } as const
+
+export const applicationTone = { pending: 'orange', approved: 'green', rejected: 'red' } as const
+
+/** 번호 상자 색: 대기 · 호출 · 촬영 · 끝 */
+export const numBoxClass = (s: TicketStatus) =>
+  s === 'called' ? 'called' : s === 'shooting' ? 'shooting' : s === 'waiting' ? '' : 'ended'
 
 export const statusLabel: Record<TicketStatus, string> = {
   waiting: '대기 중',
@@ -41,5 +48,12 @@ export const applicationStatusLabel: Record<ApplicationStatus, string> = {
 
 export const isOpenStatus = (s: TicketStatus) => s === 'waiting' || s === 'called' || s === 'shooting'
 
-/** 지역 선택지 (서버 server/routes/partner.ts 의 REGIONS 와 같게 유지) */
+/** 포토존 운영 규칙 선택지 (초) */
+export const SHOOT_OPTIONS = [60, 90, 120, 180, 300]
+export const GRACE_OPTIONS = [180, 300, 600, 900]
+
+/** 지역 선택지 (서버 server/routes/place.ts 의 REGIONS 와 같게 유지) */
 export const REGIONS = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주']
+
+/** 기관 코드를 보기 좋게 4자리씩 (7JFN-NYJB) */
+export const formatInvite = (code: string) => code.replace(/(.{4})(?=.)/g, '$1-')
