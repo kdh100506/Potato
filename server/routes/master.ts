@@ -41,6 +41,7 @@ const q = {
   placeZoneIds: db.prepare('SELECT id FROM zones WHERE place_id = ?'),
   deleteTicketsOfPlace: db.prepare('DELETE FROM tickets WHERE zone_id IN (SELECT id FROM zones WHERE place_id = ?)'),
   deleteReviewsOfPlace: db.prepare('DELETE FROM reviews WHERE zone_id IN (SELECT id FROM zones WHERE place_id = ?)'),
+  deleteInquiriesOfPlace: db.prepare('DELETE FROM inquiries WHERE place_id = ?'),
   deleteZonesOfPlace: db.prepare('DELETE FROM zones WHERE place_id = ?'),
   removeAdminsOfPlace: db.prepare('UPDATE users SET place_id = NULL WHERE place_id = ?'),
   detachApplicationsOfPlace: db.prepare('UPDATE place_applications SET place_id = NULL WHERE place_id = ?'),
@@ -198,11 +199,12 @@ export async function masterRoutes({ req, res, method, path }: Ctx): Promise<boo
   if (method === 'DELETE' && (m = path.match(/^\/api\/master\/places\/([\w-]+)$/))) {
     const p = requirePlaceRow(m[1])
     assertNoOpenTickets((q.placeZoneIds.all(p.id) as { id: string }[]).map((z) => z.id))
-    const photos = (sql.placeZones.all(p.id) as ZoneRow[]).map((z) => z.photo_url)
+    const photos = (sql.placeZones.all(p.id) as ZoneRow[]).flatMap((z) => [z.photo_url, z.banner_url])
     db.exec('BEGIN')
     try {
       q.deleteTicketsOfPlace.run(p.id)
       q.deleteReviewsOfPlace.run(p.id)
+      q.deleteInquiriesOfPlace.run(p.id)
       q.deleteZonesOfPlace.run(p.id)
       q.removeAdminsOfPlace.run(p.id)
       q.detachApplicationsOfPlace.run(p.id)

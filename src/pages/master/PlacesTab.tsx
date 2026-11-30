@@ -4,6 +4,7 @@ import { masterApi } from '../../services/api.ts'
 import type { MasterPlace } from '../../types/index.ts'
 import { fmtDate } from '../../utils/format.ts'
 import ZoneCard from '../../components/ZoneCard.tsx'
+import AddPlaceModal from './AddPlaceModal.tsx'
 import PlaceInfoEditor from '../../components/PlaceInfoEditor.tsx'
 import { categoryOf } from '../../utils/categories.ts'
 import { confirmDialog } from '../../services/dialog.ts'
@@ -14,6 +15,8 @@ type Props = { places: MasterPlace[] | null; error: string | null; onChange: () 
 /** 서비스 관리자: 제휴 관광지 목록 · 관리자 권한 주기/회수 · 제휴 중지 */
 export default function PlacesTab({ places, error, onChange }: Props) {
   const [openId, setOpenId] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
   if (error) return <Callout tone="error">{error}</Callout>
   if (!places) return <Loading />
@@ -21,45 +24,68 @@ export default function PlacesTab({ places, error, onChange }: Props) {
   const open = places.find((p) => p.id === openId)
 
   return (
-    <Split
-      asideFirst
-      aside={
-        open ? (
-          <PlaceDetail key={open.id} place={open} onChange={onChange} onClose={() => setOpenId(null)} />
-        ) : (
-          <div className="desktop-only">
-            <Card>
-              <EmptyState
-                icon="touch_app"
-                title="관광지를 골라 주세요"
-                description="왼쪽 목록에서 관광지를 누르면 정보 수정, 관리자 권한, 포토존을 여기서 관리할 수 있어요."
-              />
-            </Card>
-          </div>
-        )
-      }
-    >
-      <Card flush title={`제휴 관광지 ${places.length}곳`}>
-        {places.map((p) => {
-          const waiting = p.zones.reduce((n, z) => n + z.waitingCount, 0)
-          return (
-            <ListRow
-              key={p.id}
-              selected={p.id === openId}
-              onClick={() => {
-                setOpenId(p.id)
-                if (window.innerWidth < 1024) window.scrollTo({ top: 0, behavior: 'smooth' })
-              }}
-              left={<IconBox icon={categoryOf(p.category).icon} grey={!p.active} />}
-              title={p.name}
-              description={`${p.region} · 포토존 ${p.zones.length}곳 · 대기 ${waiting}팀 · 관리자 ${p.admins.filter((a) => a.placeRole === 'admin').length}명 · 직원 ${p.admins.filter((a) => a.placeRole === 'staff').length}명`}
-              right={!p.active ? <Badge tone="grey">중지</Badge> : p.admins.length === 0 ? <Badge tone="orange">관리자 없음</Badge> : null}
-            />
+    <>
+      {notice && (
+        <Callout tone="success" icon="check_circle">
+          {notice}
+        </Callout>
+      )}
+      <Split
+        asideFirst
+        aside={
+          open ? (
+            <PlaceDetail key={open.id} place={open} onChange={onChange} onClose={() => setOpenId(null)} />
+          ) : (
+            <div className="desktop-only">
+              <Card>
+                <EmptyState icon="touch_app" title="관광지를 골라 주세요" description="왼쪽 목록에서 관광지를 누르면 정보 수정, 관리자 권한, 포토존을 여기서 관리할 수 있어요." />
+              </Card>
+            </div>
           )
-        })}
-        {places.length === 0 && <EmptyState title="제휴 관광지가 없어요" />}
-      </Card>
-    </Split>
+        }
+      >
+        <Card
+          flush
+          title={`제휴 관광지 ${places.length}곳`}
+          right={
+            <Button size="sm" variant="grey" className="add-btn" onClick={() => setAdding(true)}>
+              <Icon name="add" size={18} />
+              관광지 추가
+            </Button>
+          }
+        >
+          {places.map((p) => {
+            const waiting = p.zones.reduce((n, z) => n + z.waitingCount, 0)
+            return (
+              <ListRow
+                key={p.id}
+                selected={p.id === openId}
+                onClick={() => {
+                  setOpenId(p.id)
+                  if (window.innerWidth < 1024) window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+                left={<IconBox icon={categoryOf(p.category).icon} grey={!p.active} />}
+                title={p.name}
+                description={`${p.region} · 포토존 ${p.zones.length}곳 · 대기 ${waiting}팀 · 관리자 ${p.admins.filter((a) => a.placeRole === 'admin').length}명 · 직원 ${p.admins.filter((a) => a.placeRole === 'staff').length}명`}
+                right={!p.active ? <Badge tone="grey">중지</Badge> : p.admins.length === 0 ? <Badge tone="orange">관리자 없음</Badge> : null}
+              />
+            )
+          })}
+          {places.length === 0 && <EmptyState title="제휴 관광지가 없어요" />}
+        </Card>
+      </Split>
+      {adding && (
+        <AddPlaceModal
+          onClose={() => setAdding(false)}
+          onCreated={(placeId, message) => {
+            setAdding(false)
+            setNotice(message)
+            setOpenId(placeId)
+            onChange()
+          }}
+        />
+      )}
+    </>
   )
 }
 
@@ -111,7 +137,16 @@ function PlaceDetail({ place: p, onChange, onClose }: { place: MasterPlace; onCh
       {editing && (
         <Modal title="관광지 정보 수정" onClose={() => setEditing(false)}>
           <PlaceInfoEditor
-            initial={{ name: p.name, region: p.region, category: p.category, location: p.location, address: p.address, contactName: p.contactName, contactPhone: p.contactPhone, contactEmail: p.contactEmail }}
+            initial={{
+              name: p.name,
+              region: p.region,
+              category: p.category,
+              location: p.location,
+              address: p.address,
+              contactName: p.contactName,
+              contactPhone: p.contactPhone,
+              contactEmail: p.contactEmail,
+            }}
             onCancel={() => setEditing(false)}
             onSave={async (info) => {
               await masterApi.updatePlace(p.id, info)
@@ -123,45 +158,45 @@ function PlaceDetail({ place: p, onChange, onClose }: { place: MasterPlace; onCh
         </Modal>
       )}
       <Card>
-          <div className="detail-head">
-            <IconBox icon="account_balance" grey={!p.active} />
-            <div className="detail-title">
-              <h2>{p.name}</h2>
-              <Badge tone={p.active ? 'green' : 'grey'}>{p.active ? '제휴 중' : '제휴 중지'}</Badge>
-            </div>
-            <button type="button" className="icon-btn" aria-label="닫기" onClick={onClose}>
-              <Icon name="close" />
-            </button>
+        <div className="detail-head">
+          <IconBox icon="account_balance" grey={!p.active} />
+          <div className="detail-title">
+            <h2>{p.name}</h2>
+            <Badge tone={p.active ? 'green' : 'grey'}>{p.active ? '제휴 중' : '제휴 중지'}</Badge>
           </div>
-          <dl className="kv">
-            <dt>종류</dt>
-            <dd>{categoryOf(p.category).label}</dd>
-            <dt>주소</dt>
-            <dd>
-              {p.region} · {p.address}
-            </dd>
-            <dt>담당자</dt>
-            <dd>{p.contactName ? `${p.contactName} · ${p.contactPhone}` : '-'}</dd>
-            {p.contactEmail && (
-              <>
-                <dt>이메일</dt>
-                <dd>{p.contactEmail}</dd>
-              </>
-            )}
-            <dt>제휴일</dt>
-            <dd>{fmtDate(p.createdAt)}</dd>
-          </dl>
-          <div className="btn-row">
-            <Button variant="secondary" size="md" onClick={() => setEditing(true)}>
-              <Icon name="edit" size={18} />
-              정보 수정
-            </Button>
-            <Button variant={p.active ? 'grey' : 'secondary'} size="md" onClick={toggleActive}>
-              <Icon name={p.active ? 'pause_circle' : 'play_circle'} size={18} />
-              {p.active ? '제휴 중지' : '제휴 재개'}
-            </Button>
-          </div>
-        </Card>
+          <button type="button" className="icon-btn" aria-label="닫기" onClick={onClose}>
+            <Icon name="close" />
+          </button>
+        </div>
+        <dl className="kv">
+          <dt>종류</dt>
+          <dd>{categoryOf(p.category).label}</dd>
+          <dt>주소</dt>
+          <dd>
+            {p.region} · {p.address}
+          </dd>
+          <dt>담당자</dt>
+          <dd>{p.contactName ? `${p.contactName} · ${p.contactPhone}` : '-'}</dd>
+          {p.contactEmail && (
+            <>
+              <dt>이메일</dt>
+              <dd>{p.contactEmail}</dd>
+            </>
+          )}
+          <dt>제휴일</dt>
+          <dd>{fmtDate(p.createdAt)}</dd>
+        </dl>
+        <div className="btn-row">
+          <Button variant="secondary" size="md" onClick={() => setEditing(true)}>
+            <Icon name="edit" size={18} />
+            정보 수정
+          </Button>
+          <Button variant={p.active ? 'grey' : 'secondary'} size="md" onClick={toggleActive}>
+            <Icon name={p.active ? 'pause_circle' : 'play_circle'} size={18} />
+            {p.active ? '제휴 중지' : '제휴 재개'}
+          </Button>
+        </div>
+      </Card>
       {message && <Callout tone={message.tone}>{message.text}</Callout>}
 
       <Card flush title="관광지 계정">
@@ -181,7 +216,12 @@ function PlaceDetail({ place: p, onChange, onClose }: { place: MasterPlace; onCh
                 size="sm"
                 variant="danger"
                 onClick={async () => {
-                  const ok = await confirmDialog({ title: `${a.placeRole === 'admin' ? '관리자' : '직원'} 권한을 회수할까요?`, message: `${a.name}(@${a.username}) 계정은 이 관광지를 더 이상 관리할 수 없어요.`, confirmText: '회수', danger: true })
+                  const ok = await confirmDialog({
+                    title: `${a.placeRole === 'admin' ? '관리자' : '직원'} 권한을 회수할까요?`,
+                    message: `${a.name}(@${a.username}) 계정은 이 관광지를 더 이상 관리할 수 없어요.`,
+                    confirmText: '회수',
+                    danger: true,
+                  })
                   if (!ok) return
                   run(() => masterApi.removeAdmin(p.id, a.id).then(() => `@${a.username}의 권한을 회수했어요.`))
                 }}
@@ -199,13 +239,7 @@ function PlaceDetail({ place: p, onChange, onClose }: { place: MasterPlace; onCh
           </div>
         )}
         <form className="inline-form" style={{ padding: '12px 12px 8px' }} onSubmit={addAdmin}>
-          <TextField
-            aria-label="권한을 줄 계정 아이디"
-            placeholder="계정 아이디"
-            value={username}
-            onChange={(e) => setUsername(e.target.value.toLowerCase().trim())}
-            autoCapitalize="none"
-          />
+          <TextField aria-label="권한을 줄 계정 아이디" placeholder="계정 아이디" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().trim())} autoCapitalize="none" />
           <Button type="submit" variant="secondary" size="md" loading={busy} disabled={!username}>
             관리자로 추가
           </Button>
