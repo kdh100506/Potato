@@ -24,6 +24,7 @@ const q = {
   detachTickets: db.prepare("UPDATE tickets SET user_id = NULL, name = '탈퇴한 회원' WHERE user_id = ?"),
   deletePendingApplications: db.prepare("DELETE FROM place_applications WHERE user_id = ? AND status = 'pending'"),
   detachApplications: db.prepare('UPDATE place_applications SET user_id = NULL WHERE user_id = ?'),
+  detachInquiries: db.prepare('UPDATE inquiries SET user_id = NULL WHERE user_id = ?'),
   detachReviews: db.prepare('UPDATE reviews SET user_id = NULL WHERE user_id = ?'), // 후기는 "탈퇴한 회원"으로 남김
   deleteSessions: db.prepare('DELETE FROM user_sessions WHERE user_id = ?'),
   deleteUser: db.prepare('DELETE FROM users WHERE id = ?'),
@@ -92,10 +93,6 @@ export async function authRoutes({ req, res, method, path }: Ctx): Promise<boole
     if (!user || !verifyPassword(String(b.password ?? ''), user.password_hash)) {
       throw new HttpError(401, '아이디 또는 비밀번호가 맞지 않아요.')
     }
-    // 기관(관광지 관리자 · 직원) 로그인: 관광지에 소속된 계정만
-    if (b.kind === 'place' && !user.place_id) {
-      throw new HttpError(403, '관광지 관리자·직원 계정이 아니에요. 일반 회원이라면 일반 로그인을 써 주세요.')
-    }
     send(res, 200, { token: createSession(user.id), user: userView(user) })
     return true
   }
@@ -130,6 +127,7 @@ export async function authRoutes({ req, res, method, path }: Ctx): Promise<boole
       q.deletePendingApplications.run(user.id)
       q.detachApplications.run(user.id)
       q.detachReviews.run(user.id)
+      q.detachInquiries.run(user.id)
       q.deleteSessions.run(user.id)
       q.deleteUser.run(user.id)
       db.exec('COMMIT')

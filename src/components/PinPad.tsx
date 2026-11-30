@@ -91,10 +91,6 @@ export default function PinPad({ onComplete, disabled, length = 6, dark, keyboar
               </span>
             ))}
           </div>
-          <span className="pinpad-hint">
-            <Icon name="keyboard" size={18} />
-            키보드로 숫자 {length}자리를 입력하세요 · 지우기는 Backspace
-          </span>
         </>
       )}
 
@@ -106,7 +102,7 @@ export default function PinPad({ onComplete, disabled, length = 6, dark, keyboar
             </button>
           ))}
           <button type="button" className="muted-key" onClick={() => setPin('')} disabled={disabled}>
-            전체 삭제
+            전체 지우기
           </button>
           <button type="button" onClick={() => press('0')} disabled={disabled}>
             0

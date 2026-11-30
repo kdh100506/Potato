@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { authApi } from '../../services/api.ts'
-import type { LoginKind } from '../../services/api.ts'
 import { formatInvite } from '../../utils/format.ts'
 import { signIn } from '../../services/auth.ts'
 import { go } from '../../utils/navigation.ts'
-import { BottomCTA, Button, Callout, Card, Checkbox, Narrow, Tabs, TextField, Top } from '../../components/ui/index.ts'
+import { Button, Callout, Checkbox, TextField } from '../../components/ui/index.ts'
 
 const USERNAME_RULE = /^[a-z0-9_]{4,20}$/
 
@@ -17,12 +16,12 @@ function passwordProblem(pw: string) {
 }
 
 /**
- * 회원가입
- *  #/signup?next=…        일반 회원
- *  #/signup?kind=place    관광지 직원 (관광지 관리자에게 받은 기관 코드 필요)
+ * 회원가입 (#/signup?next=…)
+ *  계정은 하나예요. 관광지 직원은 아래 "기관 코드로 가입"을 눌러 관리자에게 받은 코드를 넣으면
+ *  가입하자마자 그 관광지 직원이 돼요. (#/signup?kind=place 로 들어오면 처음부터 펼쳐져 있어요)
  */
-export default function Signup({ kind, next }: { kind: LoginKind; next: string }) {
-  const staff = kind === 'place'
+export default function Signup({ staff: staffInitial, next }: { staff: boolean; next: string }) {
+  const [staff, setStaff] = useState(staffInitial)
   const [invite, setInvite] = useState('')
   const [invitePlace, setInvitePlace] = useState<{ code: string; name: string | null } | null>(null)
   const [name, setName] = useState('')
@@ -91,22 +90,13 @@ export default function Signup({ kind, next }: { kind: LoginKind; next: string }
   }
 
   return (
-    <Narrow>
-      <form className="form" onSubmit={submit}>
-        <Top
-          back={{ href: staff ? '#/login?kind=place' : `#/login?next=${encodeURIComponent(next)}`, label: '로그인' }}
-          title={staff ? '관광지 직원 가입' : '회원가입'}
-          subtitle={staff ? '관광지 관리자에게 받은 기관 코드를 넣으면, 가입하자마자 그 관광지 직원이 돼요.' : '포토존 번호표를 받고 후기를 남길 수 있어요.'}
-        />
-        <Tabs<LoginKind>
-          items={[
-            { key: 'user', label: '일반 회원' },
-            { key: 'place', label: '관광지 직원' },
-          ]}
-          value={kind}
-          onChange={(k) => go(k === 'place' ? '/signup?kind=place' : '/signup')}
-        />
-        <Card>
+    <div className="auth-page">
+      <form className="auth-card" onSubmit={submit}>
+        <div className="auth-head">
+          <h1>회원가입</h1>
+          <p>포토존 번호표를 받고 후기를 남길 수 있어요.</p>
+        </div>
+        <div className="auth-fields">
           {staff && (
             <TextField
               label="기관 코드"
@@ -151,17 +141,40 @@ export default function Signup({ kind, next }: { kind: LoginKind; next: string }
             error={confirmError}
             required
           />
-          <Checkbox checked={agree} onChange={setAgree}>
-            이용약관과 개인정보(이름·아이디) 수집에 동의해요.
-          </Checkbox>
-          {error && <Callout tone="error">{error}</Callout>}
-        </Card>
-        <BottomCTA>
-          <Button type="submit" block loading={busy}>
-            가입하기
-          </Button>
-        </BottomCTA>
+        </div>
+        <Checkbox checked={agree} onChange={setAgree}>
+          이용약관과 개인정보(이름·아이디) 수집에 동의해요.
+        </Checkbox>
+        {error && <Callout tone="error">{error}</Callout>}
+
+        <Button type="submit" block loading={busy}>
+          가입하기
+        </Button>
+
+        <div className="auth-links">
+          <p>
+            이미 계정이 있으신가요?{' '}
+            <a href={`#/login?next=${encodeURIComponent(next)}`}>로그인</a>
+          </p>
+          <p>
+            {staff ? (
+              <>
+                일반 회원으로 가입할까요?{' '}
+                <button type="button" className="auth-link-btn" onClick={() => setStaff(false)}>
+                  기관 코드 없이 가입
+                </button>
+              </>
+            ) : (
+              <>
+                관광지 직원이신가요?{' '}
+                <button type="button" className="auth-link-btn" onClick={() => setStaff(true)}>
+                  기관 코드로 가입
+                </button>
+              </>
+            )}
+          </p>
+        </div>
       </form>
-    </Narrow>
+    </div>
   )
 }

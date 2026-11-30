@@ -99,14 +99,6 @@ export default function SearchBox({ zones, value, onChange }: { zones: Zone[] | 
     .filter((z) => z.accepting)
     .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.reviewCount - a.reviewCount || a.waitingCount - b.waitingCount)
     .slice(0, 4)
-  const tagCount = new Map<string, number>()
-  for (const z of list) for (const t of z.tags) tagCount.set(t, (tagCount.get(t) ?? 0) + 1)
-  const regionCount = new Map<string, number>()
-  for (const z of list) regionCount.set(z.region, (regionCount.get(z.region) ?? 0) + 1)
-  const keywords = [
-    ...[...tagCount.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t),
-    ...[...regionCount.entries()].sort((a, b) => b[1] - a[1]).map(([r]) => r),
-  ].slice(0, 8)
   const emptyItems: Item[] = recommended.map((zone) => ({ kind: 'zone' as const, zone }))
 
   const items = q ? typedItems : emptyItems
@@ -190,7 +182,7 @@ export default function SearchBox({ zones, value, onChange }: { zones: Zone[] | 
     )
   }
 
-  const showPanel = open && zones !== null && (q ? true : recent.length + emptyItems.length + keywords.length > 0)
+  const showPanel = open && zones !== null && (q ? true : recent.length + emptyItems.length > 0)
 
   return (
     <div className={`search search-box${showPanel ? ' open' : ''}`} ref={rootRef}>
@@ -265,21 +257,6 @@ export default function SearchBox({ zones, value, onChange }: { zones: Zone[] | 
                           <Icon name="close" size={14} />
                         </button>
                       </span>
-                    ))}
-                  </div>
-                </section>
-              )}
-              {keywords.length > 0 && (
-                <section>
-                  <div className="suggest-head">
-                    <span>추천 검색어</span>
-                  </div>
-                  <div className="suggest-chips">
-                    {keywords.map((k) => (
-                      <button key={k} type="button" className="suggest-chip keyword" onClick={() => pickKeyword(k)}>
-                        <Icon name="trending_up" size={16} />
-                        {k}
-                      </button>
                     ))}
                   </div>
                 </section>
