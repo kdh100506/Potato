@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { LatLng, Zone } from '../../types/index.ts'
-import { Button } from '../ui/index.ts'
+import { Button, ModalActions } from '../ui/index.ts'
 import LocationPicker from './LocationPicker.tsx'
 
 /** 포토존 설정: 관광지 안에서 포토존 자리를 바꾸고 저장 */
@@ -12,7 +12,7 @@ export default function ZoneLocationForm({ zone, onSave, onCancel }: { zone: Zon
   return (
     <div className="settings-modal-body">
       <LocationPicker value={value} onChange={setValue} category={zone.category} placeLocation={zone.placeLocation} placeName={zone.placeName} />
-      <div className="btn-row modal-actions">
+      <ModalActions>
       {onCancel && (
         <Button variant="grey" onClick={onCancel}>
           취소
@@ -28,7 +28,7 @@ export default function ZoneLocationForm({ zone, onSave, onCancel }: { zone: Zon
       >
         {value === null && zone.location ? '핀 지우고 저장' : '위치 저장'}
       </Button>
-      </div>
+      </ModalActions>
     </div>
   )
 }

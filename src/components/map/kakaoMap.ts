@@ -1,7 +1,7 @@
 // 카카오맵 — .env.local 의 VITE_KAKAO_MAP_KEY 가 있을 때
 //  카카오 개발자 콘솔 > 내 애플리케이션 > 플랫폼 > Web 에 사이트 도메인(예: http://localhost:5178)을 등록해야 해요.
 import type { LatLng } from '../../types/index.ts'
-import { KAKAO_KEY, PIN_SIZE, pinElement, roundLatLng } from './mapCore.ts'
+import { KAKAO_KEY, KOREA_BOUNDS, MIN_ZOOM, PIN_SIZE, pinElement, roundLatLng } from './mapCore.ts'
 import type { MapHandle, PinSpec } from './mapCore.ts'
 
 let loading: Promise<void> | null = null
@@ -42,6 +42,19 @@ export async function createKakaoMap(el: HTMLElement, center: LatLng, zoom: numb
   host.className = 'map-host'
   el.appendChild(host)
   const map = new kakao.maps.Map(host, { center: ll(center), level: toLevel(zoom) })
+  requestAnimationFrame(() => map.relayout())
+  // 너무 멀리 축소하거나 한국 밖으로 끌고 가지 못하게
+  map.setMaxLevel(toLevel(MIN_ZOOM))
+  // 범위 밖으로 끌면 놓은 뒤 튕겨 돌아오는 대신, 끄는 동안 그 자리에 바로 멈춰요
+  const keepInside = () => {
+    const c = map.getCenter()
+    const lat = Math.min(KOREA_BOUNDS.north, Math.max(KOREA_BOUNDS.south, c.getLat()))
+    const lng = Math.min(KOREA_BOUNDS.east, Math.max(KOREA_BOUNDS.west, c.getLng()))
+    if (lat !== c.getLat() || lng !== c.getLng()) map.setCenter(ll({ lat, lng }))
+  }
+  kakao.maps.event.addListener(map, 'drag', keepInside)
+  kakao.maps.event.addListener(map, 'zoom_changed', keepInside)
+  kakao.maps.event.addListener(map, 'dragend', keepInside)
   map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT)
 
   let overlays: kakao.maps.CustomOverlay[] = []
@@ -121,7 +134,12 @@ export async function createKakaoMap(el: HTMLElement, center: LatLng, zoom: numb
     getZoom: () => toZoom(map.getLevel()),
     onZoom: (cb) => kakao.maps.event.addListener(map, 'zoom_changed', () => cb(toZoom(map.getLevel()))),
     onClick: (cb) => kakao.maps.event.addListener(map, 'click', (e) => cb(roundLatLng({ lat: e.latLng.getLat(), lng: e.latLng.getLng() }))),
-    relayout: () => map.relayout(),
+    relayout: () => {
+      // 크기가 바뀌어도 보던 곳(가운데)은 그대로
+      const c = map.getCenter()
+      map.relayout()
+      map.setCenter(c)
+    },
     destroy() {
       closePopup()
       overlays.forEach((o) => o.setMap(null))

@@ -5,9 +5,13 @@ import type { LatLng } from '../../types/index.ts'
 
 /** 대한민국 전체가 보이는 기본 위치 */
 export const KOREA_CENTER: LatLng = { lat: 36.3, lng: 127.8 }
-export const KOREA_ZOOM = 7
+export const KOREA_ZOOM = 8
 /** 이 확대 단계부터 관광지 안의 포토존 핀이 보여요 */
 export const ZONE_ZOOM = 15
+/** 더 멀리 축소하지 못하게 (지도 바깥 빈 곳이 보이지 않게) */
+export const MIN_ZOOM = 8
+/** 지도를 끌어서 갈 수 있는 범위: 대한민국 주변 */
+export const KOREA_BOUNDS = { south: 32.6, west: 124.2, north: 38.9, east: 131.9 }
 
 export const KAKAO_KEY = (import.meta.env.VITE_KAKAO_MAP_KEY as string | undefined)?.trim() || ''
 export const MAP_PROVIDER: 'kakao' | 'osm' = KAKAO_KEY ? 'kakao' : 'osm'

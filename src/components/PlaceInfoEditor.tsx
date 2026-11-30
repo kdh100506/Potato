@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import type { FormEvent } from 'react'
 import type { PlaceInfoForm } from '../types/index.ts'
 import AddressField from './AddressField.tsx'
 import CategoryPicker from './CategoryPicker.tsx'
 import PlaceLocationField from './map/PlaceLocationField.tsx'
-import { Button, Callout, TextField } from './ui/index.ts'
+import { Button, Callout, TextField, ModalActions } from './ui/index.ts'
 
 /** 관광지 정보 수정 폼 (관광지 관리자 · 서비스 관리자 공통) */
 export default function PlaceInfoEditor({
@@ -16,6 +16,7 @@ export default function PlaceInfoEditor({
   onSave: (info: PlaceInfoForm) => Promise<unknown>
   onCancel: () => void
 }) {
+  const formId = useId()
   const [form, setForm] = useState<PlaceInfoForm>(initial)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -35,7 +36,7 @@ export default function PlaceInfoEditor({
   }
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form id={formId} className="form" onSubmit={submit}>
       <TextField label="관광지(운영 기관) 이름" value={form.name} onChange={(e) => set('name', e.target.value)} maxLength={40} required />
       <AddressField value={form.address} onChange={(v) => set('address', v)} onRegion={(r) => set('region', r)} region={form.region} required />
       <CategoryPicker value={form.category} onChange={(v) => set('category', v)} />
@@ -44,14 +45,14 @@ export default function PlaceInfoEditor({
       <TextField label="연락처" type="tel" value={form.contactPhone} onChange={(e) => set('contactPhone', e.target.value)} required />
       <TextField label="이메일" optional type="email" value={form.contactEmail} onChange={(e) => set('contactEmail', e.target.value)} />
       {error && <Callout tone="error">{error}</Callout>}
-      <div className="btn-row modal-actions">
+      <ModalActions>
         <Button variant="grey" onClick={onCancel}>
           취소
         </Button>
-        <Button type="submit" loading={busy}>
+        <Button type="submit" form={formId} loading={busy}>
           저장
         </Button>
-      </div>
+      </ModalActions>
     </form>
   )
 }

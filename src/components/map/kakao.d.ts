@@ -16,6 +16,9 @@ declare namespace kakao.maps {
   class Map {
     constructor(el: HTMLElement, opts: { center: LatLng; level: number })
     setCenter(p: LatLng): void
+    getCenter(): LatLng
+    setMaxLevel(level: number): void
+    panTo(p: LatLng): void
     setLevel(level: number): void
     getLevel(): number
     setBounds(b: LatLngBounds, top?: number, right?: number, bottom?: number, left?: number): void

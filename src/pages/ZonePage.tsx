@@ -1,5 +1,8 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
+import { useState, useId } from 'react'
+import type { CSSProperties } from 'react'
+import { categoryOf } from '../utils/categories.ts'
+import { tagIcon } from '../utils/zoneOptions.ts'
+import type { FormEvent, ReactNode } from 'react'
 import { api } from '../services/api.ts'
 import { useAuth } from '../hooks/useAuth.ts'
 import { useLive } from '../hooks/useLive.ts'
@@ -7,26 +10,32 @@ import { fmtWait, fmtMin, isOpenStatus } from '../utils/format.ts'
 import { go } from '../utils/navigation.ts'
 import { requestNotifyPermission } from '../utils/notify.ts'
 import CongestionBadge from '../components/CongestionBadge.tsx'
-import ZoneThumb from '../components/ZoneThumb.tsx'
 import ZoneMap from '../components/map/ZoneMap.tsx'
 import { kakaoMapLink, kakaoRouteLink } from '../components/map/mapCore.ts'
 import ReviewSection from '../components/ReviewSection.tsx'
-import { Stars } from '../components/StarRating.tsx'
-import { ZoneTagList } from '../components/ZoneTags.tsx'
+import MoreMenu from '../components/MoreMenu.tsx'
+import InquiryModal from '../components/InquiryModal.tsx'
+import type { InquiryKind } from '../types/index.ts'
+import { RatingLine } from '../components/StarRating.tsx'
 import type { ZoneDetail } from '../types/index.ts'
 import {
-  BottomCTA, Button, Callout, Card, Icon, IconBox, Loading, Split, StatGrid, Stepper, TextField,
+  Button, Callout, Card, Icon, Loading, Modal, Stepper, TextField, ModalActions,
 } from '../components/ui/index.ts'
 
 /** 사용자: 포토존 상세 · 현재 예약 현황 · 예약하기 */
-export default function ZonePage({ id, focusReview }: { id: string; focusReview?: boolean }) {
-  const loggedIn = !!useAuth().user
+export default function ZonePage({ id, focusReview, reviewId }: { id: string; focusReview?: boolean; reviewId?: string | null }) {
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [inquiry, setInquiry] = useState<InquiryKind | null>(null)
+  const { user } = useAuth()
   const { data: zone, error } = useLive(() => api.zone(id), [id])
+  // 문의 · 신고는 로그인한 계정만 (답변을 받아야 해서)
+  const openInquiry = (kind: InquiryKind) => (user ? setInquiry(kind) : go(`/login?next=${encodeURIComponent(`/zone/${id}`)}`))
 
   if (error) return <Callout tone="error">{error}</Callout>
   if (!zone) return <Loading />
 
   const busyNow = zone.waitingCount > 0 || zone.nowServing !== null
+  const cat = categoryOf(zone.category)
 
   return (
     <>
@@ -35,91 +44,71 @@ export default function ZonePage({ id, focusReview }: { id: string; focusReview?
         포토존 목록
       </a>
 
-      {zone.photo && <ZoneThumb photo={zone.photo} icon={zone.icon} seed={zone.id} alt={`${zone.name} 사진`} className="zone-hero-photo" />}
+      {/* 포토존 소개: 사진과 정보를 한 카드로 */}
+      <section className={`zone-hero${zone.banner ?? zone.photo ? ' has-photo' : ''}`}>
+        {(zone.banner ?? zone.photo) && (
+          <div className="zone-hero-media">
+            <img src={(zone.banner ?? zone.photo)!} alt={`${zone.name} 사진`} />
+          </div>
+        )}
+        <div className="zone-hero-body">
+          {/* 문의 · 신고: 카드 오른쪽 위 */}
+          <div className="zone-hero-more">
+            <MoreMenu
+              label="문의·신고"
+              items={[
+                { label: '문의하기', icon: 'chat', onClick: () => openInquiry('inquiry') },
+                { label: '신고하기', icon: 'report', danger: true, onClick: () => openInquiry('report') },
+              ]}
+            />
+          </div>
+          {/* 머리: 왼쪽은 이름·정보, 오른쪽은 번호표 받기 (휴대폰은 아래로) */}
+          <div className="zone-hero-head">
+            <div className="zone-hero-headinfo">
+              <div className="zone-hero-meta">
+                <span className="zone-cat" style={{ '--cat': cat.color } as CSSProperties}>
+                  <Icon name={cat.icon} size={16} filled />
+                  {cat.label}
+                </span>
+                <span className="zone-hero-place">{zone.placeName}</span>
+              </div>
+              <div className="zone-hero-title">
+                <h1>{zone.name}</h1>
+              </div>
+              <div className="zone-hero-sub">
+                <span>
+                  <Icon name="location_on" size={16} />
+                  {zone.address}
+                </span>
+                {zone.rating !== null && (
+                  <a className="zone-hero-rating" href={`#/zone/${zone.id}?review=1`} aria-label={`별점 ${zone.rating.toFixed(1)}점, 후기 ${zone.reviewCount}개`}>
+                    <RatingLine rating={zone.rating} count={zone.reviewCount} size={18} />
+                  </a>
+                )}
+              </div>
+              {zone.description && <p className="zone-hero-desc">{zone.description}</p>}
+            </div>
+          </div>
 
-      {/* 포토존 소개 (가로 전체) */}
-      <section className="zone-hero-card">
-        <IconBox large icon={zone.icon} />
-        <div className="zone-hero-text">
-          <span className="zone-hero-place">
-            {zone.placeName} · {zone.region}
-          </span>
-          <h1>{zone.name}</h1>
-          <span className="zone-hero-address">
-            <Icon name="location_on" size={16} />
-            {zone.address}
-          </span>
-          {zone.rating !== null && (
-            <a className="zone-hero-rating" href={`#/zone/${zone.id}?review=1`}>
-              <Stars value={zone.rating} size={16} />
-              <b>{zone.rating.toFixed(1)}</b>
-              <span>후기 {zone.reviewCount}개</span>
-            </a>
+          {/* 시설 안내 */}
+          {zone.tags.length > 0 && (
+            <ul className="zone-hero-notes">
+              {zone.tags.map((t) => (
+                <li key={t}>
+                  <Icon name={tagIcon(t)} size={18} />
+                  {t}
+                </li>
+              ))}
+            </ul>
           )}
-          {zone.description && <p className="zone-hero-desc">{zone.description}</p>}
-          <ZoneTagList zone={zone} />
-        </div>
-        <div className="zone-hero-badge">
-          <CongestionBadge zone={zone} large />
         </div>
       </section>
 
-      <Split className="zone-split" aside={<BookingCard zone={zone} />}>
-        <Card title="지금 예약 현황">
-          <StatGrid
-            items={[
-              { label: '기다리는 팀', value: `${zone.waitingCount}팀`, icon: 'groups' },
-              { label: '예상 대기', value: busyNow ? fmtWait(zone.estWaitSec) : '바로 가능', tone: busyNow ? 'primary' : 'green', icon: busyNow ? 'schedule' : 'bolt' },
-              { label: '지금 순서', value: zone.nowServing ? `${zone.nowServing.number}번` : '없음', icon: 'photo_camera' },
-            ]}
-          />
-          {zone.queue.length > 0 ? (
-            <div className="queue-box">
-              <div className="queue-dots" aria-label="대기 순서">
-                {zone.queue.map((q) => (
-                  <span key={q.number} className={`queue-dot ${q.status}`} title={`${q.number}번 · ${q.partySize}명`}>
-                    {q.number}
-                  </span>
-                ))}
-              </div>
-              <div className="queue-legend">
-                <span className="legend shooting">촬영 중</span>
-                <span className="legend called">호출됨</span>
-                <span className="legend waiting">대기</span>
-              </div>
-            </div>
-          ) : (
-            <p className="queue-empty">
-              <Icon name="sentiment_satisfied" size={20} />
-              지금 기다리는 팀이 없어요. 지금 예약하면 바로 차례가 와요.
-            </p>
-          )}
-        </Card>
+      {inquiry && <InquiryModal target="zone" zoneId={zone.id} zoneName={zone.name} initialKind={inquiry} onClose={() => setInquiry(null)} />}
 
-        {(zone.location || zone.placeLocation) && (
-          <Card title="위치" className="location-card">
-            <ZoneMap zones={[zone]} focus height={260} />
-            <p className="muted small-text">
-              {zone.address}
-              {!zone.location && ' · 관광지 위치예요 (포토존 자리는 아직 등록 전)'}
-            </p>
-            <div className="btn-row">
-              <Button variant="grey" size="md" href={kakaoMapLink(zone.name, (zone.location ?? zone.placeLocation)!)} external>
-                <Icon name="map" size={18} />
-                카카오맵에서 보기
-              </Button>
-              <Button variant="secondary" size="md" href={kakaoRouteLink(zone.name, (zone.location ?? zone.placeLocation)!)} external>
-                <Icon name="directions" size={18} />
-                길찾기
-              </Button>
-            </div>
-          </Card>
-        )}
-
-        {/* 로그인 전에는 오른쪽 번호표 카드에 같은 순서가 있어서 숨겨요 */}
-        {loggedIn && (
-          <Card title="이렇게 이용해요" className="steps-card">
-            <ol className="steps">
+      {helpOpen && (
+        <Modal title="이렇게 이용해요" onClose={() => setHelpOpen(false)}>
+          <ol className="steps">
               <li>
                 <span className="step-num">1</span>
                 <div>
@@ -149,18 +138,103 @@ export default function ZonePage({ id, focusReview }: { id: string; focusReview?
                 </div>
               </li>
             </ol>
+        </Modal>
+      )}
+
+      <div className="zone-body">
+        <Card
+          title={
+            <span className="title-with-help">
+              지금 예약 현황
+              <button type="button" className="help-btn" aria-label="이용 방법 보기" onClick={() => setHelpOpen(true)}>
+                <Icon name="help" size={18} />
+              </button>
+            </span>
+          }
+          right={<CongestionBadge zone={zone} large />}
+        >
+          {/* 한 문장으로 지금 상태 + 작은 숫자 세 개 */}
+          <div className={`queue-now${busyNow ? '' : ' free'}`}>
+            <span className="queue-now-icon">
+              <Icon name={busyNow ? 'schedule' : 'bolt'} filled />
+            </span>
+            <div>
+              <b>{busyNow ? `${fmtWait(zone.estWaitSec)} 기다려요` : '지금 바로 찍을 수 있어요'}</b>
+              <span>{busyNow ? '번호표를 받고 주변을 구경하다 오세요.' : '기다리는 팀이 없어요. 지금 받으면 바로 차례예요.'}</span>
+            </div>
+          </div>
+          <dl className="queue-numbers">
+            <div>
+              <dt>기다리는 팀</dt>
+              <dd>{zone.waitingCount}팀</dd>
+            </div>
+            <div>
+              <dt>지금 순서</dt>
+              <dd>{zone.nowServing ? `${zone.nowServing.number}번` : '없음'}</dd>
+            </div>
+          </dl>
+          {zone.queue.length > 0 && (
+            <div className="queue-box">
+              <div className="queue-dots" aria-label="대기 순서">
+                {zone.queue.map((q) => (
+                  <span key={q.number} className={`queue-dot ${q.status}`} title={`${q.number}번 · ${q.partySize}명`}>
+                    {q.number}
+                  </span>
+                ))}
+              </div>
+              <div className="queue-legend">
+                <span className="legend shooting">촬영 중</span>
+                <span className="legend called">호출됨</span>
+                <span className="legend waiting">대기</span>
+              </div>
+            </div>
+          )}
+          {/* 이용 규칙 */}
+          <ul className="zone-hero-notes zone-rules">
+            <li>
+              <Icon name="timer" size={18} />팀당 {fmtMin(zone.maxShootSec)} 촬영
+            </li>
+            <li>
+              <Icon name="qr_code_2" size={18} />차례 후 {fmtMin(zone.callGraceSec)} 안에 인증
+            </li>
+          </ul>
+        </Card>
+
+        {(zone.location || zone.placeLocation) && (
+          <Card title="위치" className="location-card">
+            <ZoneMap zones={[zone]} focus height={260} />
+            <p className="muted small-text">
+              {zone.address}
+              {!zone.location && ' · 관광지 위치예요 (포토존 자리는 아직 등록 전)'}
+            </p>
+            <div className="btn-row">
+              <Button variant="grey" size="md" href={kakaoMapLink(zone.name, (zone.location ?? zone.placeLocation)!)} external>
+                <Icon name="map" size={18} />
+                카카오맵에서 보기
+              </Button>
+              <Button variant="secondary" size="md" href={kakaoRouteLink(zone.name, (zone.location ?? zone.placeLocation)!)} external>
+                <Icon name="directions" size={18} />
+                길찾기
+              </Button>
+            </div>
           </Card>
         )}
-        <ReviewSection zoneId={zone.id} focus={focusReview} />
-      </Split>
+
+        <ReviewSection zoneId={zone.id} focus={focusReview} highlight={reviewId ?? undefined} />
+      </div>
+
+
+      <BookingBar zone={zone} />
     </>
   )
 }
 
-/** 오른쪽(휴대폰은 아래) 예약 카드 */
-function BookingCard({ zone }: { zone: ZoneDetail }) {
+/** 번호표 받기: 소개 카드 안 한 줄 (+ 안 보이면 작은 알약 버튼) → 누르면 모달에서 이름·인원 정하고 받기 */
+function BookingBar({ zone }: { zone: ZoneDetail }) {
+  const formId = useId()
   const { user } = useAuth()
   const { data: mine } = useLive(api.myTickets, [zone.id, user?.id])
+  const [open, setOpen] = useState(false)
   const [name, setName] = useState<string | null>(null) // null 이면 계정 이름 사용
   const bookingName = name ?? user?.name ?? ''
   const [partySize, setPartySize] = useState(2)
@@ -187,132 +261,67 @@ function BookingCard({ zone }: { zone: ZoneDetail }) {
     }
   }
 
-  // 지금 받으면 몇 번째인지 요약
-  const summary = (
-    <div className="booking-summary">
-      <div>
-        <Icon name="confirmation_number" size={20} />
-        <span>지금 받으면</span>
-        <b>{myOrder}번째</b>
-      </div>
-      <div className={busyNow ? '' : 'good'}>
-        <Icon name={busyNow ? 'schedule' : 'bolt'} size={20} />
-        <span>예상 대기</span>
-        <b>{busyNow ? fmtWait(zone.estWaitSec) : '바로 가능'}</b>
-      </div>
-    </div>
+  // 버튼 하나만 (지금 상태는 아래 "지금 예약 현황"에서 보여요)
+  const action: ReactNode = myOpen ? (
+    <Button block href={`#/ticket/${myOpen.id}`}>
+      내 번호표 보기 · {myOpen.number}번
+    </Button>
+  ) : !zone.accepting ? (
+    <Button block disabled>
+      지금은 예약을 잠시 멈췄어요
+    </Button>
+  ) : user ? (
+    <Button block onClick={() => setOpen(true)}>
+      번호표 받기
+    </Button>
+  ) : (
+    <Button block href={`#/login?next=${next}`}>
+      로그인하고 번호표 받기
+    </Button>
   )
 
-  if (myOpen) {
-    return (
-      <Card title="이미 번호표를 받았어요">
-        <div className="booking-summary">
-          <div>
-            <Icon name="confirmation_number" size={20} />
-            <span>내 번호</span>
-            <b>{myOpen.number}번</b>
-          </div>
-          <div>
-            <Icon name="groups" size={20} />
-            <span>내 앞에</span>
-            <b>{myOpen.peopleAhead}팀</b>
-          </div>
-        </div>
-        <Button block href={`#/ticket/${myOpen.id}`}>
-          내 번호표 보기
-        </Button>
-      </Card>
-    )
-  }
-
-  if (!zone.accepting) {
-    return (
-      <Card title="번호표 받기">
-        <Callout tone="warn" icon="pause_circle">
-          지금은 관광지에서 예약을 잠시 멈췄어요. 잠시 뒤 다시 확인해 주세요.
-        </Callout>
-      </Card>
-    )
-  }
-
-  if (!user) {
-    return (
-      <Card title="번호표 받기">
-        {summary}
-        {/* 번호표를 받으면 어떻게 되는지 미리 보여줘요 */}
-        <ol className="booking-steps">
-          <li>
-            <span className="booking-step-icon">
-              <Icon name="confirmation_number" size={20} />
-            </span>
-            <div>
-              <b>번호표 받기</b>
-              <small>줄 서지 않고 앱에서 순서를 맡아요</small>
-            </div>
-          </li>
-          <li>
-            <span className="booking-step-icon">
-              <Icon name="notifications_active" size={20} />
-            </span>
-            <div>
-              <b>주변 구경하다가 알림 받기</b>
-              <small>차례가 가까워지면 화면에 알려 드려요</small>
-            </div>
-          </li>
-          <li>
-            <span className="booking-step-icon">
-              <Icon name="qr_code_2" size={20} />
-            </span>
-            <div>
-              <b>QR 보여주고 촬영</b>
-              <small>현장에서 QR로 본인 확인 후 바로 찍어요</small>
-            </div>
-          </li>
-        </ol>
-        <div className="booking-login">
-          <Button block href={`#/login?next=${next}`}>
-            로그인하고 번호표 받기
-          </Button>
-          <Button variant="grey" block href={`#/signup?next=${next}`}>
-            처음이에요 · 회원가입
-          </Button>
-          <p className="hint center">예약과 QR은 내 계정에 안전하게 저장돼요.</p>
-        </div>
-      </Card>
-    )
-  }
-
   return (
-    <form className="form" onSubmit={submit}>
-      <Card title="번호표 받기">
-        {summary}
-        <TextField
-          label="예약자 이름"
-          help="현장에서 관광지 관리자에게 보여요."
-          value={bookingName}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={20}
-          required
-        />
-        <div className="field">
-          <span className="field-label">인원</span>
-          <Stepper value={partySize} onChange={setPartySize} min={1} max={10} unit="명" />
-        </div>
-        {formError && <Callout tone="error">{formError}</Callout>}
-        <div className="booking-submit">
-          <Button type="submit" block loading={busy}>
-            번호표 받기
-          </Button>
-        </div>
-      </Card>
-      {/* 휴대폰에서는 화면 아래 고정 버튼 */}
-      <div className="booking-submit-mobile">
-        <BottomCTA>
-          <Button type="submit" block loading={busy}>
-            번호표 받기
-          </Button>
-        </BottomCTA>
+    <>
+      {/* 번호표 받기: 화면 오른쪽 아래에 늘 떠 있는 알약 버튼 (맨 아래 내용이 가리지 않게 빈칸) */}
+      <div className="booking-spacer" aria-hidden="true" />
+      <div className="booking-pill" role="region" aria-label="번호표 받기">
+        {action}
       </div>
-    </form>
+
+      {open && (
+        <Modal title="번호표 받기" onClose={() => setOpen(false)}>
+          <form id={formId} className="form" onSubmit={submit}>
+            {/* 예약 현황과 같은 모양: 선으로 나눈 숫자 둘 */}
+            <dl className="queue-numbers booking-numbers">
+              <div>
+                <dt>지금 받으면</dt>
+                <dd>{myOrder}번째</dd>
+              </div>
+              <div>
+                <dt>예상 대기</dt>
+                <dd className={busyNow ? '' : 'good'}>{busyNow ? fmtWait(zone.estWaitSec) : '바로 가능'}</dd>
+              </div>
+            </dl>
+            <TextField
+              label="예약자 이름"
+              value={bookingName}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={20}
+              required
+            />
+            <div className="field">
+              <span className="field-label">인원</span>
+              <Stepper value={partySize} onChange={setPartySize} min={1} max={10} unit="명" />
+            </div>
+            {formError && <Callout tone="error">{formError}</Callout>}
+            <ModalActions>
+              <Button type="submit" form={formId} block loading={busy}>
+                {zone.name} 번호표 받기
+              </Button>
+            </ModalActions>
+          </form>
+        </Modal>
+      )}
+    </>
   )
 }

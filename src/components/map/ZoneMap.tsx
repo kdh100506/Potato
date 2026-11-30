@@ -69,7 +69,7 @@ function zonePopup(z: Zone) {
  */
 export default function ZoneMap({ zones, focus, height = 420 }: { zones: Zone[]; focus?: boolean; height?: number }) {
   const boxRef = useRef<HTMLDivElement>(null)
-  const { map } = useMap(boxRef, KOREA_CENTER, KOREA_ZOOM)
+  const { map, sizeKey } = useMap(boxRef, KOREA_CENTER, KOREA_ZOOM)
   const [zoom, setZoom] = useState(KOREA_ZOOM)
   const showZones = focus || zoom >= ZONE_ZOOM
 
@@ -118,7 +118,7 @@ export default function ZoneMap({ zones, focus, height = 420 }: { zones: Zone[];
       map.fit([z.location, z.placeLocation].filter((p): p is LatLng => p !== null), 17)
     } else map.fit(groups.map((g) => g.position), 13)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, fitKey, focus])
+  }, [map, fitKey, focus, sizeKey])
 
   return (
     <div className="map-frame">

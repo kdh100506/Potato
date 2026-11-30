@@ -4,9 +4,32 @@ import { Icon } from './ui/index.ts'
 export function Stars({ value, size = 18 }: { value: number; size?: number }) {
   return (
     <span className="stars" aria-label={`별점 ${value}점`}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <Icon key={n} name="star" filled size={size} className={n <= Math.round(value) ? 'on' : ''} />
-      ))}
+      {[1, 2, 3, 4, 5].map((n) => {
+        // 4.5점이면 다섯 번째 별은 반만 칠해요
+        const fill = Math.max(0, Math.min(1, value - (n - 1)))
+        return (
+          // 별 모양은 그대로 두고, 아이콘 글자의 좌우 여백만큼 겹쳐서 별 사이를 촘촘하게
+          <span key={n} className="star" style={{ width: size, height: size, marginLeft: n > 1 ? -Math.round(size * 0.14) : 0 }}>
+            <Icon name="star" filled size={size} />
+            {fill > 0 && (
+              <span className="star-fill" style={{ width: `${fill * 100}%` }}>
+                <Icon name="star" filled size={size} />
+              </span>
+            )}
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
+/** 별 다섯 개 + (후기 수) — 목록·상세 공통 */
+export function RatingLine({ rating, count, size = 16 }: { rating: number | null; count: number; size?: number }) {
+  if (rating === null) return <span className="rating-line is-empty">아직 후기가 없어요</span>
+  return (
+    <span className="rating-line">
+      <Stars value={rating} size={size} />
+      <span className="rating-count">({count.toLocaleString()})</span>
     </span>
   )
 }

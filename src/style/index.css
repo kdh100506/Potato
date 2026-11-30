@@ -32,7 +32,7 @@
   --red-50: #ffeeee;
   --red-500: #f04452;
 
-  --bg: var(--grey-100);
+  --bg: #ffffff;
   --surface: #ffffff;
   --text: var(--grey-900);
   --text-sub: var(--grey-600);
@@ -321,7 +321,7 @@ button, input, select, textarea {
   z-index: 10;
   margin: 4px -20px 0;
   padding: 12px 20px 16px;
-  background: linear-gradient(to bottom, rgba(242, 244, 246, 0), var(--bg) 30%);
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--bg) 30%);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1236,7 +1236,7 @@ button.list-row:active {
     gap: 4px;
     border-top: 0;
     border-bottom: 1px solid var(--line);
-    background: rgba(242, 244, 246, 0.9);
+    background: rgba(255, 255, 255, 0.9);
   }
   .tabbar a.tabbar-brand {
     display: flex;
@@ -1995,7 +1995,7 @@ button.list-row:active {
   margin: 0;
   padding: 0;
 }
-.review-list li {
+.review-list > li {
   padding: 16px 0;
   border-top: 1px solid var(--line);
   display: flex;
@@ -2835,7 +2835,7 @@ button.list-row:focus-visible {
     right: 0;
     top: 100%;
     height: 24px;
-    background: linear-gradient(to bottom, var(--bg), rgba(242, 244, 246, 0));
+    background: linear-gradient(to bottom, var(--bg), rgba(255, 255, 255, 0));
     pointer-events: none;
   }
   /* 따라오는 오른쪽 영역도 메뉴 + 흐림 영역 아래에서 멈추게 */
@@ -5565,4 +5565,2459 @@ li.staff-empty {
   .form-modal-body .modal-actions {
     bottom: -28px;
   }
+}
+
+/* ───────────────────────── 포토존 상세 상단 (사진 + 정보 한 카드) ───────────────────────── */
+.zone-hero {
+  background: #fff;
+  border-radius: var(--radius-lg, 24px);
+  overflow: hidden;
+}
+.zone-hero-media {
+  aspect-ratio: 16 / 9;
+  background: var(--grey-100);
+}
+@media (min-width: 768px) {
+  .zone-hero-media {
+    aspect-ratio: 21 / 8;
+  }
+}
+.zone-hero-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.zone-hero-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 20px 22px;
+}
+@media (min-width: 768px) {
+  .zone-hero-body {
+    padding: 28px 32px 28px;
+  }
+}
+.zone-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.zone-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cat);
+  background: color-mix(in srgb, var(--cat) 12%, #fff);
+}
+.zone-hero .zone-hero-place {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--grey-600);
+}
+.zone-hero-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.zone-hero-title h1 {
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  line-height: 1.25;
+}
+.zone-hero-title .badge {
+  flex: none;
+  margin-top: 4px;
+}
+.zone-hero-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 15px;
+  color: var(--grey-600);
+}
+.zone-hero-sub > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.zone-hero .zone-hero-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--grey-700);
+  text-decoration: none;
+  border: 0;
+}
+.zone-hero .zone-hero-rating .icon {
+  color: #ffb400;
+}
+.zone-hero .zone-hero-rating b {
+  color: var(--grey-900);
+}
+.zone-hero .zone-hero-rating > span {
+  color: var(--grey-500);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.zone-hero .zone-hero-desc {
+  font-size: 16px;
+  color: var(--grey-800);
+  line-height: 1.55;
+}
+/* 운영 규칙: 숫자 칸 두 개 */
+.zone-hero-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 768px) {
+  .zone-hero-facts {
+    grid-template-columns: repeat(2, minmax(0, 220px));
+  }
+}
+.zone-hero-facts > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--grey-50);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.zone-hero-facts .icon {
+  grid-row: span 2;
+  color: var(--primary-700);
+}
+.zone-hero-facts > div > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--grey-500);
+}
+.zone-hero-facts b {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--grey-900);
+}
+/* 관광지 안내 태그 */
+.zone-hero-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.zone-hero-info > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border-radius: 10px;
+  background: var(--grey-100);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--grey-700);
+}
+.zone-hero-info .icon {
+  color: var(--grey-500);
+}
+
+/* 마이: 프로필 카드 (이름 + 소속·역할 줄) */
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+.profile-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.profile-card .profile-badges {
+  display: none;
+}
+.profile-roles {
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 768px) {
+  .profile-roles {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  }
+}
+.profile-role {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--grey-50);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--grey-900);
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+.profile-role:hover {
+  background: var(--grey-100);
+}
+.profile-role-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--green-50);
+  color: var(--green-500);
+  display: grid;
+  place-items: center;
+}
+.profile-role-icon.master {
+  background: var(--blue-50);
+  color: var(--blue-500);
+}
+.profile-role-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.profile-role-text small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--grey-500);
+}
+.profile-role-text b {
+  font-size: 15px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-role-arrow {
+  color: var(--grey-400);
+}
+
+/* 상세 본문: 한 줄로 쌓기 (번호표는 아래 고정 바) */
+.zone-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (min-width: 768px) {
+  .zone-body {
+    gap: 16px;
+  }
+}
+
+/* 별점: 밑줄 없이 작은 알약 모양 */
+.zone-hero .zone-hero-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff6db;
+  color: var(--grey-800);
+  font-size: 14px;
+  text-decoration: none;
+  box-shadow: none;
+  transition: background-color 0.15s;
+}
+.zone-hero .zone-hero-rating:hover {
+  background: #ffefb8;
+}
+.zone-hero .zone-hero-rating::after {
+  content: none;
+}
+.zone-hero .zone-hero-rating .icon {
+  color: #f5a800;
+}
+.zone-hero .zone-hero-rating b {
+  font-weight: 800;
+  color: var(--grey-900);
+}
+.zone-hero .zone-hero-rating > span:not(.icon) {
+  color: var(--grey-600);
+  text-decoration: none;
+}
+.zone-hero .zone-hero-rating > span:not(.icon)::before {
+  content: '·';
+  margin: 0 4px 0 2px;
+  color: var(--grey-400);
+}
+
+/* ───────────────────────── 번호표 받기: 아래 고정 바 ───────────────────────── */
+.booking-bar-space {
+  height: 88px;
+}
+.booking-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom));
+  z-index: 25;
+  padding: 0 12px 10px;
+  pointer-events: none;
+}
+.booking-bar-inner {
+  pointer-events: auto;
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(25, 31, 40, 0.14);
+  animation: toast-in 0.25s ease-out;
+}
+.booking-bar-icon {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--primary-50);
+  color: var(--primary-700);
+  display: grid;
+  place-items: center;
+}
+.booking-bar-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.booking-bar-text small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--grey-500);
+}
+.booking-bar-text > span {
+  font-size: 15px;
+  color: var(--grey-700);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.booking-bar-text b {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--grey-900);
+}
+.booking-bar-text .good {
+  color: var(--green-500);
+  font-weight: 700;
+}
+.booking-bar-inner > .btn {
+  flex: none;
+  height: 48px;
+  padding: 0 20px;
+}
+@media (min-width: 768px) {
+  .booking-bar {
+    bottom: 24px;
+  }
+  .booking-bar-inner {
+    padding: 12px 12px 12px 16px;
+  }
+}
+/* 번호표 바가 있으면 차례 알림은 그 위로 */
+body:has(.booking-bar) .call-banner-wrap {
+  bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 96px);
+}
+@media (min-width: 768px) {
+  body:has(.booking-bar) .call-banner-wrap {
+    bottom: 112px;
+  }
+}
+/* 카카오맵이 안쪽 상자를 relative 로 바꿔도 크기를 잃지 않게 */
+.map-host {
+  width: 100%;
+  height: 100%;
+}
+
+/* 포토존 운영 › 셀프 인증 탭 */
+.kiosk-status-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.kiosk-status-icon {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--grey-100);
+  color: var(--grey-500);
+  display: grid;
+  place-items: center;
+}
+.kiosk-status-card.on .kiosk-status-icon {
+  background: var(--green-50);
+  color: var(--green-500);
+}
+.kiosk-status-card b {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.kiosk-status-card p {
+  font-size: 14px;
+  color: var(--grey-600);
+  line-height: 1.5;
+}
+.kiosk-setup {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: step;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.kiosk-setup li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  column-gap: 12px;
+}
+.kiosk-setup li::before {
+  content: counter(step);
+  grid-row: span 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary-50);
+  color: var(--primary-700);
+  font-size: 14px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.kiosk-setup b {
+  font-size: 15px;
+  font-weight: 700;
+}
+.kiosk-setup span {
+  font-size: 14px;
+  color: var(--grey-600);
+}
+
+/* 별점: 주황 별 다섯 개 (반 별까지) + 회색 (후기 수) */
+.stars {
+  display: inline-flex;
+  gap: 1px;
+  color: var(--grey-300);
+}
+.stars .star {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+.stars .star > .icon {
+  color: var(--grey-300);
+}
+.stars .star-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  line-height: 0;
+}
+.stars .star-fill .icon {
+  color: #f5a623;
+}
+.rating-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1;
+}
+.rating-count {
+  font-size: 0.95em;
+  color: var(--grey-500);
+  font-variant-numeric: tabular-nums;
+}
+.rating-line.is-empty {
+  color: var(--grey-500);
+}
+/* 상세 별점: 알약 대신 그냥 별 줄 */
+.zone-hero .zone-hero-rating {
+  height: auto;
+  padding: 0;
+  background: none;
+  font-size: 15px;
+}
+.zone-hero .zone-hero-rating:hover {
+  background: none;
+}
+.zone-hero .zone-hero-rating:hover .rating-count {
+  color: var(--grey-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.zone-hero .zone-hero-rating > span:not(.icon)::before {
+  content: none;
+}
+/* 예전 별점 밑줄 규칙 무시 */
+.zone-hero .zone-hero-rating span {
+  text-decoration: none;
+}
+.zone-hero .zone-hero-rating:hover .rating-count {
+  text-decoration: underline;
+}
+.stars {
+  gap: 0;
+}
+.stars .star {
+  overflow: hidden;
+}
+.stars .star > .icon,
+.stars .star-fill .icon {
+  margin-left: var(--star-cut, 0);
+}
+/* 별: 원래 색(노랑 · 빈 별 연회색)과 모양 그대로, 자르지 않기 */
+.stars .star {
+  overflow: visible;
+}
+.stars .star > .icon,
+.stars .star-fill .icon {
+  margin-left: 0;
+}
+.stars .star > .icon {
+  color: var(--grey-200);
+}
+.stars .star-fill .icon {
+  color: var(--primary-500);
+}
+
+/* 번호표 바: 떠 있는 카드 대신, 화면 아래에 붙은 얇은 바 (내용을 가리지 않게) */
+.booking-bar {
+  padding: 0;
+  bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: saturate(1.4) blur(12px);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  border-top: 1px solid var(--line);
+  pointer-events: auto;
+}
+.booking-bar-inner {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 10px 20px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  animation: none;
+  gap: 12px;
+}
+.booking-bar-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+.booking-bar-icon .icon {
+  font-size: 20px;
+}
+.booking-bar-text {
+  flex-direction: row;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.booking-bar-text small {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--grey-600);
+}
+.booking-bar-text > span {
+  font-size: 15px;
+}
+.booking-bar-text b {
+  font-size: 18px;
+}
+.booking-bar-inner > .btn {
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 12px;
+}
+.booking-bar-space {
+  height: 72px;
+}
+@media (min-width: 768px) {
+  .booking-bar {
+    bottom: 0;
+  }
+  .booking-bar-inner {
+    padding: 12px 32px calc(12px + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 1024px) {
+  .booking-bar-inner {
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+}
+body:has(.booking-bar) .call-banner-wrap {
+  bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 80px);
+}
+@media (min-width: 768px) {
+  body:has(.booking-bar) .call-banner-wrap {
+    bottom: 88px;
+  }
+}
+
+/* ───────── 번호표 받기: 소개 카드 안 한 줄 ───────── */
+.booking-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-top: 8px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--primary-50);
+}
+.booking-inline-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.booking-inline-text small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary-700);
+}
+.booking-inline-text > span {
+  font-size: 15px;
+  color: var(--grey-700);
+}
+.booking-inline-text b {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--grey-900);
+}
+.booking-inline .good,
+.booking-pill .good {
+  color: var(--green-500);
+  font-weight: 700;
+}
+.booking-inline > .btn {
+  flex: none;
+  min-width: 160px;
+}
+@media (max-width: 560px) {
+  .booking-inline {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .booking-inline > .btn {
+    width: 100%;
+  }
+}
+
+/* ───────── 카드 버튼이 안 보일 때 따라오는 작은 알약 ───────── */
+.booking-pill {
+  position: fixed;
+  z-index: 25;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgba(25, 31, 40, 0.14);
+  animation: toast-in 0.2s ease-out;
+}
+.booking-pill-text {
+  font-size: 14px;
+  color: var(--grey-700);
+  white-space: nowrap;
+}
+.booking-pill-text b {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--grey-900);
+}
+.booking-pill > .btn {
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 15px;
+}
+@media (max-width: 767px) {
+  .booking-pill {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 12px);
+    max-width: calc(100% - 24px);
+  }
+}
+/* 알약이 있으면 차례 알림은 그 위로 */
+body:has(.booking-pill) .call-banner-wrap {
+  bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 72px);
+}
+@media (min-width: 768px) {
+  body:has(.booking-pill) .call-banner-wrap {
+    bottom: 84px;
+  }
+}
+
+/* ⋮ 더보기 메뉴 */
+.more-menu {
+  position: relative;
+  flex: none;
+}
+.more-menu-btn {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--grey-500);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.more-menu-btn:hover,
+.more-menu-btn[aria-expanded='true'] {
+  background: var(--grey-100);
+  color: var(--grey-800);
+}
+.more-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 140px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(25, 31, 40, 0.14);
+  animation: drop-in 0.12s ease-out;
+}
+.more-menu-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-800);
+  text-align: left;
+  cursor: pointer;
+}
+.more-menu-list button:hover {
+  background: var(--grey-100);
+}
+.more-menu-list button .icon {
+  color: var(--grey-500);
+}
+.more-menu-list button.danger,
+.more-menu-list button.danger .icon {
+  color: var(--red-500);
+}
+.review-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.review-head .review-date {
+  margin-left: auto;
+}
+
+/* 번호표 받기 줄: 노란 띠 대신, 구분선 아래 깔끔한 한 줄 */
+.booking-inline {
+  margin-top: 6px;
+  padding: 18px 0 0;
+  border-radius: 0;
+  background: none;
+  border-top: 1px solid var(--line);
+}
+.booking-inline-text {
+  flex-direction: row;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.booking-inline-text small {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-600);
+}
+.booking-inline-text > span {
+  font-size: 15px;
+  color: var(--grey-600);
+}
+.booking-inline-text b {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--grey-900);
+  margin-right: 2px;
+}
+.booking-inline > .btn {
+  min-width: 180px;
+  height: 52px;
+}
+/* 번호표: 버튼 하나만 */
+.booking-inline {
+  display: block;
+  padding-top: 18px;
+}
+.booking-inline > .btn {
+  width: 100%;
+  min-width: 0;
+  height: 54px;
+}
+.booking-pill {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.booking-pill > .btn {
+  width: auto;
+  height: 50px;
+  padding: 0 26px;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(25, 31, 40, 0.18);
+}
+
+/* 번호표 버튼을 제목 줄로: 처음 들어왔을 때부터 보이게 */
+.zone-hero-title {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.zone-hero-title h1 {
+  flex: 1;
+  min-width: 0;
+}
+.zone-hero-title .badge {
+  margin-top: 0;
+}
+.zone-hero-title .booking-inline {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  flex: none;
+}
+.zone-hero-title .booking-inline > .btn {
+  width: auto;
+  min-width: 180px;
+  height: 52px;
+  padding: 0 28px;
+}
+/* 휴대폰: 버튼은 제목 아래 한 줄 꽉 차게 */
+@media (max-width: 640px) {
+  .zone-hero-title .booking-inline {
+    flex-basis: 100%;
+    order: 3;
+  }
+  .zone-hero-title .booking-inline > .btn {
+    width: 100%;
+  }
+}
+/* 사진은 너무 높지 않게 */
+@media (min-width: 768px) {
+  .zone-hero-media {
+    aspect-ratio: auto;
+    height: clamp(220px, 32vh, 340px);
+  }
+}
+
+/* 소개 카드 머리: 왼쪽 정보 덩어리 + 오른쪽 버튼(정보 덩어리 가운데 높이) */
+.zone-hero-head {
+  display: flex;
+  align-items: center;
+  gap: 16px 24px;
+}
+.zone-hero-headinfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* 혼잡도 배지는 이름 바로 옆에 */
+.zone-hero-title {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.zone-hero-title h1 {
+  flex: none;
+  max-width: 100%;
+}
+.zone-hero-head .booking-inline {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.zone-hero-head .booking-inline > .btn {
+  width: auto;
+  min-width: 200px;
+  height: 56px;
+  padding: 0 32px;
+  font-size: 17px;
+}
+@media (max-width: 640px) {
+  .zone-hero-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .zone-hero-head .booking-inline > .btn {
+    width: 100%;
+  }
+}
+
+/* 운영 규칙 · 안내: 상자·칩 없이 아이콘 + 글자만 한 줄로 */
+.zone-hero-notes {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.zone-hero-notes li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--grey-700);
+  white-space: nowrap;
+}
+.zone-hero-notes .icon {
+  color: var(--grey-500);
+}
+
+/* 지금 예약 현황: 큰 한 문장 + 구분선으로 나눈 작은 숫자 셋 */
+.queue-now {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.queue-now-icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--primary-50);
+  color: var(--primary-700);
+}
+.queue-now.free .queue-now-icon {
+  background: var(--green-50);
+  color: var(--green-500);
+}
+.queue-now b {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+.queue-now.free b {
+  color: var(--green-500);
+}
+.queue-now span:not(.queue-now-icon):not(.icon) {
+  font-size: 14px;
+  color: var(--grey-600);
+}
+.queue-numbers {
+  margin: 4px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+}
+.queue-numbers > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 4px;
+}
+.queue-numbers > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+}
+.queue-numbers dt {
+  font-size: 13px;
+  color: var(--grey-500);
+}
+.queue-numbers dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--grey-900);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 소개 카드 오른쪽: ? 이용 방법 + 번호표 받기 */
+.zone-hero-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.help-btn {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--grey-100);
+  color: var(--grey-600);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.help-btn:hover {
+  background: var(--grey-200);
+  color: var(--grey-900);
+}
+@media (max-width: 640px) {
+  .zone-hero-actions {
+    width: 100%;
+  }
+  .zone-hero-actions .booking-inline {
+    flex: 1;
+  }
+}
+/* 제목 옆 작은 ? (이용 방법) */
+.title-with-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.title-with-help .help-btn {
+  width: 28px;
+  height: 28px;
+  background: none;
+  color: var(--grey-400);
+}
+.title-with-help .help-btn:hover {
+  background: var(--grey-100);
+  color: var(--grey-700);
+}
+/* 번호표 받기 모달: 지금 상태 한 줄 */
+.booking-note {
+  margin: -4px 0 4px;
+  font-size: 15px;
+  color: var(--grey-600);
+}
+.booking-note b {
+  color: var(--grey-900);
+  font-weight: 800;
+}
+.booking-note .good {
+  color: var(--green-500);
+  font-weight: 700;
+}
+/* 번호표 모달 위 숫자 둘 (예약 현황과 같은 선 구분) */
+.booking-numbers {
+  grid-template-columns: repeat(2, 1fr);
+  margin: 0 0 4px;
+  padding: 0 0 16px;
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+.queue-numbers dd.good {
+  color: var(--green-500);
+}
+/* 더보기 메뉴 항목은 후기 목록 줄 스타일(여백·구분선)을 받지 않게 */
+.more-menu-list li,
+.review-list .more-menu-list li {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  display: block;
+}
+.review-list .more-menu-list li + li {
+  border-top: 0;
+}
+/* 번호표 모달 숫자 둘: 세로줄만, 아래 가로줄 없이 */
+.booking-numbers {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+
+/* 상세 배너: 자른 비율(3:1) 그대로 */
+.zone-hero-media,
+.zone-hero-media:is(*) {
+  aspect-ratio: 3 / 1;
+  height: auto;
+}
+@media (min-width: 768px) {
+  .zone-hero-media {
+    aspect-ratio: 3 / 1;
+    height: auto;
+  }
+}
+/* 사진 고르기 칸도 지정한 비율 그대로 (빈 칸일 때도) */
+.photo-picker .zone-thumb.no-photo {
+  height: auto;
+}
+.photo-picker .zone-thumb {
+  aspect-ratio: auto;
+}
+
+/* 사진 자르기 */
+.cropper {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cropper-frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--grey-900);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.cropper-frame:active {
+  cursor: grabbing;
+}
+.cropper-frame img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  pointer-events: none;
+}
+/* 3등분 안내선 */
+.cropper-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.8);
+  border-radius: 16px;
+}
+.cropper-zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--grey-500);
+}
+.cropper-zoom input {
+  flex: 1;
+  accent-color: var(--primary-500);
+}
+.cropper-error {
+  color: var(--red-500);
+}
+/* 예약 현황 숫자: 위 가로줄 없이 */
+.queue-numbers {
+  border-top: 0;
+  padding-top: 6px;
+}
+/* 번호표 모달 숫자 둘: 가운데 정렬로 좌우 균형 */
+.booking-numbers > div {
+  align-items: center;
+  text-align: center;
+  padding: 0;
+}
+.booking-numbers > div + div {
+  padding-left: 0;
+}
+.booking-numbers dd {
+  font-size: 22px;
+}
+/* 확대 막대 */
+.cropper-zoom input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--grey-200);
+  outline: none;
+}
+.cropper-zoom input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(25, 31, 40, 0.25);
+  cursor: pointer;
+}
+.cropper-zoom input[type='range']::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(25, 31, 40, 0.25);
+  cursor: pointer;
+}
+/* 휴대폰에서도 따라오는 번호표 버튼은 오른쪽 아래 */
+@media (max-width: 767px) {
+  .booking-pill {
+    left: auto;
+    right: 16px;
+    transform: none;
+    max-width: none;
+  }
+}
+
+/* 기관 코드: 노란 점선 대신 차분한 회색 칸 */
+.invite-code-box {
+  padding: 12px 12px 12px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--grey-100);
+}
+.invite-code-box:hover {
+  background: var(--grey-200);
+}
+.invite-code-box.copied {
+  background: var(--green-50);
+}
+.invite-code {
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.invite-copy {
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--grey-700);
+}
+/* 카드 제목 옆 추가 버튼 */
+.add-btn {
+  padding: 0 14px 0 10px;
+  font-weight: 700;
+}
+/* 모달 아래 버튼 영역: 위 가로줄 없이 */
+.form-modal-body .modal-actions {
+  box-shadow: none;
+}
+
+/* ───────── 스크롤바: 기본 모양 대신 얇고 둥근 회색 (모달 · 셀렉트 목록 · 화면 전체) ───────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--grey-300) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--grey-300);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--grey-400);
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* 모달 아래 버튼: 스크롤 상자 바닥에 정확히 붙게 (잘리지 않게) */
+.form-modal-body:has(.modal-actions) {
+  padding-bottom: 0;
+}
+.form-modal-body .modal-actions,
+.form-modal-body .modal-actions:is(*) {
+  bottom: 0;
+  margin-bottom: 0;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .form-modal-body .modal-actions,
+  .form-modal-body .modal-actions:is(*) {
+    bottom: 0;
+    margin-bottom: 0;
+    padding-bottom: 28px;
+  }
+}
+
+/* ───────── 모달 아래 버튼칸: 스크롤 영역 밖 (제목처럼 고정) ───────── */
+.form-modal-foot:empty {
+  display: none;
+}
+.form-modal-foot {
+  flex: none;
+  padding: 12px 20px calc(20px + env(safe-area-inset-bottom));
+  background: #fff;
+}
+.form-modal-foot .modal-actions,
+.form-modal-foot .modal-actions:is(*) {
+  position: static;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+  background: none;
+  display: flex;
+  gap: 8px;
+}
+.form-modal-foot .modal-actions > .btn {
+  flex: 1;
+}
+/* 버튼칸이 있으면 스크롤 영역 아래 여백은 줄이기 */
+.form-modal-body:has(+ .form-modal-foot:not(:empty)),
+.form-modal-body {
+  padding-bottom: 8px;
+}
+@media (min-width: 768px) {
+  .form-modal-foot {
+    padding: 14px 28px 28px;
+  }
+}
+
+/* 스크롤바가 둥근 모서리에 붙지 않게 위아래 여유 */
+.form-modal-body::-webkit-scrollbar-track,
+.select-list::-webkit-scrollbar-track,
+.suggest-panel::-webkit-scrollbar-track,
+.more-menu-list::-webkit-scrollbar-track {
+  margin: 12px 0;
+}
+.select-panel {
+  overflow: hidden;
+}
+.select-list {
+  padding: 6px;
+}
+
+/* 셀렉트: 선택된 항목을 확실하게 */
+.select-list li {
+  border-radius: 10px;
+}
+.select-list li.selected {
+  background: var(--primary-50);
+  color: var(--grey-900);
+}
+.select-list li.selected.active {
+  background: var(--primary-100);
+}
+.select-list li.selected .select-option-text small {
+  color: var(--primary-700);
+}
+.select-list li.selected .select-check {
+  color: var(--primary-700);
+}
+/* 모달 내용: 내용 높이만큼 (넘칠 때만 스크롤) */
+.form-modal-body {
+  flex: 1 1 auto;
+}
+/* 등록 미리보기 카드: 눌러도 반응 없게 */
+.zone-tile.is-preview {
+  pointer-events: none;
+  cursor: default;
+}
+/* 아래 버튼칸이 없는 모달(안내 등)은 내용 아래 여백을 넉넉하게 */
+.form-modal-body,
+.form-modal-body:has(+ .form-modal-foot:not(:empty)) {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .form-modal-body,
+  .form-modal-body:has(+ .form-modal-foot:not(:empty)) {
+    padding-bottom: 32px;
+  }
+}
+/* 버튼칸이 있을 때만 내용 아래 여백을 줄여요 (버튼칸이 여백을 가짐) */
+.form-modal:has(.form-modal-foot:not(:empty)) .form-modal-body {
+  padding-bottom: 8px;
+}
+
+/* 서비스 관리자: 제휴 요청 상세 */
+.app-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.app-detail section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.app-detail h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+.app-detail .map-box {
+  border-radius: 12px;
+  overflow: hidden;
+}
+.app-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.app-message {
+  white-space: pre-wrap;
+}
+.app-noloc {
+  margin: 0;
+  font-size: 13px;
+}
+.app-detail .kv a {
+  color: inherit;
+}
+.app-cat span {
+  color: var(--grey-800);
+}
+
+/* 제휴 요청: 요약 + 접기/펴기 */
+.app-summary {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-sub);
+}
+.app-summary > span {
+  display: inline-flex;
+  vertical-align: -3px;
+  margin-right: 4px;
+}
+.app-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 16px;
+  padding: 6px 10px 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--grey-100);
+  color: var(--grey-700);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.app-toggle:hover {
+  background: var(--grey-200);
+}
+.app-toggle .icon {
+  transition: transform 0.2s;
+}
+.app-toggle.open .icon {
+  transform: rotate(180deg);
+}
+.app-detail {
+  animation: app-detail-in 0.2s ease-out;
+}
+@keyframes app-detail-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.app-toggle {
+  align-self: flex-start;
+  justify-self: start;
+  width: auto;
+}
+
+/* 제휴 요청: 묶음별 접기/펴기 */
+.app-detail {
+  gap: 4px;
+  margin: -4px 0 16px;
+  animation: none;
+}
+.fold-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 -8px;
+  width: calc(100% + 16px);
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fold-head:hover:not(:disabled) {
+  background: var(--grey-50);
+}
+.fold-head:disabled {
+  cursor: default;
+}
+.fold-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-800);
+}
+.fold-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  font-size: 14px;
+  color: var(--text-sub);
+}
+.fold-head .icon {
+  margin-left: auto;
+  color: var(--grey-500);
+  transition: transform 0.2s;
+}
+.fold-hint + .icon {
+  margin-left: 0;
+}
+.fold.open .fold-head .icon {
+  transform: rotate(180deg);
+}
+.fold-body {
+  padding: 2px 0 12px;
+  animation: fold-in 0.18s ease-out;
+}
+@keyframes fold-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* 제휴 요청 카드: 카드 전체 접기/펴기 */
+.app-card {
+  padding: 0;
+  gap: 0;
+}
+.app-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 20px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.app-card-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.app-card-title b {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: var(--grey-900);
+}
+.app-card-title span {
+  font-size: 14px;
+  color: var(--text-sub);
+}
+.app-card-head > .icon {
+  color: var(--grey-500);
+  transition: transform 0.2s;
+}
+.app-card.open .app-card-head > .icon {
+  transform: rotate(180deg);
+}
+.app-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 20px 20px;
+  animation: fold-in 0.18s ease-out;
+}
+.app-body .app-detail {
+  gap: 20px;
+  margin: 0;
+}
+
+/* 카드 묶음 위 작은 제목 */
+.section-title {
+  margin: 12px 4px -4px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--grey-900);
+}
+
+/* 제목 옆에 버튼이 있는 목록 카드: 버튼과 첫 줄 사이를 띄움 */
+.card-flush > .card-head:has(.add-btn) {
+  padding-top: 12px;
+  padding-bottom: 14px;
+}
+
+/* 문의 · 신고 내용 */
+.inq {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.inq .kv a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.inq-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--grey-50);
+}
+.inq-box h5 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--grey-600);
+}
+.inq-box p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  color: var(--grey-900);
+}
+.inq-box p.is-deleted {
+  color: var(--grey-500);
+  text-decoration: line-through;
+}
+.inq-tag {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--grey-200);
+  font-size: 12px;
+  color: var(--grey-600);
+}
+.inq-answer {
+  background: var(--primary-50);
+}
+.inq-answer h5 {
+  color: var(--grey-900);
+  font-size: 14px;
+}
+.inq-answer h5 .icon {
+  color: var(--primary-700);
+}
+.inq-who {
+  font-weight: 500;
+  color: var(--grey-700);
+}
+.inq-when {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--grey-500);
+}
+.inq-wait {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--grey-500);
+}
+.app-body > .btn:not(.btn-block) {
+  align-self: flex-start;
+}
+
+/* 포토존 카드 오른쪽 위 ⋮ (문의 · 신고) */
+.zone-hero-body {
+  position: relative;
+}
+.zone-hero-more {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 2;
+}
+.zone-hero-more .more-menu-list {
+  right: 0;
+  left: auto;
+}
+
+.booking-spacer {
+  height: 72px;
+}
+.inq-content {
+  white-space: pre-wrap;
+  color: var(--grey-900);
+}
+
+/* 답변: 유튜브 댓글처럼 (동그란 프로필 · 이름 · 지난 시간 · 내용) */
+.inq-reply {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding-top: 4px;
+}
+.inq-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--grey-100);
+  color: var(--grey-600);
+}
+.inq-avatar.master {
+  background: var(--primary-500);
+  color: var(--grey-900);
+}
+.inq-reply-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.inq-reply-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  font-size: 13px;
+  color: var(--grey-500);
+}
+.inq-reply-head b {
+  font-weight: 600;
+  color: var(--grey-900);
+}
+.inq-reply-tag {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--grey-100);
+  font-size: 12px;
+  color: var(--grey-600);
+}
+.inq-reply p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  color: var(--grey-900);
+}
+
+/* 신고한 후기: 누르면 그 후기로 */
+.inq-box-link {
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.inq-box-link:hover {
+  background: var(--grey-100);
+}
+.inq-go {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 500;
+  color: var(--grey-500);
+}
+/* 이동해 온 후기 잠깐 강조 */
+.review-list > li {
+  transition: background 0.6s;
+}
+.review-list > li.is-lit {
+  background: var(--primary-50);
+  border-radius: 12px;
+}
+
+/* 내 문의: 수정 · 삭제 작은 버튼 */
+.inq-actions {
+  display: flex;
+  gap: 8px;
+}
+.inq-actions .btn {
+  flex: none;
+  width: auto;
+  min-width: 72px;
+}
+
+/* 접는 카드 머리 + ⋯ 메뉴 */
+.app-card-row {
+  display: flex;
+  align-items: center;
+}
+.app-card-row > .app-card-head {
+  flex: 1;
+  min-width: 0;
+}
+.app-card-menu {
+  flex: none;
+  margin-right: 12px;
+  margin-left: -8px;
+}
+
+/* 펼친 ⋯ 메뉴가 아래 카드에 가리지 않게 */
+.app-card {
+  position: relative;
+}
+.app-card:has(.more-menu-list) {
+  z-index: 5;
+}
+
+/* 회원가입: 링크처럼 보이는 버튼 (기관 코드로 가입) */
+.auth-link-btn {
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--blue-500);
+  font-weight: 700;
+  cursor: pointer;
+}
+.auth-link-btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.review-reported {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--grey-100);
+  font-size: 12px;
+  color: var(--grey-600);
+}
+
+/* 확인 창: 제목 줄 오른쪽에 닫기 (다른 모달과 같게) */
+.dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+.dialog-head h2 {
+  flex: 1;
+  min-width: 0;
+}
+.dialog-head .form-modal-close {
+  flex: none;
+  margin: -6px -6px 0 0;
+}
+
+/* 셀프 인증 태블릿: 눌러서 전체 화면으로 시작 */
+.kiosk-start {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  border: 0;
+  background: rgba(25, 31, 40, 0.88);
+  color: #fff;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.kiosk-start .icon {
+  font-size: 64px;
+  color: var(--primary-500);
+}
+.kiosk-start b {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+}
+.kiosk-start span {
+  max-width: 420px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.75);
+  word-break: keep-all;
+}
+/* 자물쇠는 시작 화면 위에서도 누를 수 있게 */
+.kiosk-admin {
+  position: relative;
+  z-index: 45;
+}
+
+/* 키패드 "전체 삭제"가 두 줄로 꺾이지 않게 */
+.pinpad-keys .muted-key {
+  white-space: nowrap;
+  font-size: 17px;
+}
+
+/* ───────── 셀프 인증 태블릿 디자인 다듬기 ───────── */
+.kiosk {
+  padding: 20px 24px 24px;
+}
+.kiosk-head {
+  padding: 0 4px;
+}
+.kiosk-status,
+.kiosk-auth {
+  border-radius: 32px;
+  box-shadow: 0 1px 2px rgba(25, 31, 40, 0.04);
+}
+/* 왼쪽 (대기 없음): QR 한 겹 + 순서 안내 */
+.kiosk-status.idle {
+  gap: 14px;
+}
+.kiosk-idle-title {
+  font-size: 34px;
+}
+.kiosk-book-qr {
+  margin-top: 8px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.kiosk-book-qr .qr {
+  padding: 16px;
+  border-radius: 24px;
+  box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgba(25, 31, 40, 0.06);
+}
+.kiosk-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--grey-700);
+}
+.kiosk-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kiosk-steps li span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--primary-500);
+  color: var(--grey-900);
+  font-size: 13px;
+  font-weight: 800;
+}
+/* 오른쪽: 세로 가운데, 카메라는 모서리 표시만 */
+.kiosk-auth {
+  justify-content: center;
+  padding: 28px 24px;
+  gap: 12px;
+}
+.kiosk-auth h2 {
+  font-size: 28px;
+}
+.kiosk-auth-sub {
+  margin-top: -4px;
+  font-size: 17px;
+}
+.kiosk-camera {
+  width: min(100%, 400px);
+  margin-top: 6px;
+  border-radius: 24px;
+}
+.kiosk-camera-frame {
+  inset: 16% 22%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background:
+    linear-gradient(#fff, #fff) top left / 32px 4px,
+    linear-gradient(#fff, #fff) top left / 4px 32px,
+    linear-gradient(#fff, #fff) top right / 32px 4px,
+    linear-gradient(#fff, #fff) top right / 4px 32px,
+    linear-gradient(#fff, #fff) bottom left / 32px 4px,
+    linear-gradient(#fff, #fff) bottom left / 4px 32px,
+    linear-gradient(#fff, #fff) bottom right / 32px 4px,
+    linear-gradient(#fff, #fff) bottom right / 4px 32px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+}
+.kiosk-or {
+  width: min(100%, 400px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 -2px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-500);
+}
+.kiosk-or::before,
+.kiosk-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.kiosk-auth .pinpad {
+  width: min(100%, 400px);
+}
+.kiosk-auth .pinpad-keys {
+  gap: 10px;
+}
+.kiosk-auth .pinpad-keys button {
+  height: 64px;
+}
+/* 지우기 키도 같은 모양 (색만 옅게) */
+.kiosk-auth .pinpad-keys .muted-key {
+  background: var(--grey-50);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--grey-600);
+}
+
+/* ───────── 셀프 인증 태블릿: 포테이토 느낌으로 깔끔하게 ───────── */
+.kiosk {
+  background: var(--bg);
+}
+.kiosk-head {
+  gap: 16px;
+}
+.kiosk-brand {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px 10px 12px;
+  border-radius: 14px;
+  background: var(--primary-500);
+  color: var(--grey-900);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+.kiosk-brand .icon {
+  font-size: 22px;
+}
+.kiosk-zone h1 {
+  font-size: 22px;
+}
+.kiosk-zone span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--grey-500);
+}
+.kiosk-status,
+.kiosk-auth {
+  box-shadow: none;
+}
+/* 왼쪽 (대기 없음): 포테이토 노랑 한 장 */
+.kiosk-status.idle {
+  background: var(--primary-500);
+  color: var(--grey-900);
+  align-items: flex-start;
+  justify-content: center;
+  text-align: left;
+  padding: 48px;
+  gap: 16px;
+}
+.kiosk-status.idle .kiosk-status-label {
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--grey-900);
+  font-size: 15px;
+  padding: 6px 12px;
+}
+.kiosk-status.idle .kiosk-idle-title {
+  font-size: clamp(36px, 4.4vw, 52px);
+  line-height: 1.2;
+  letter-spacing: -1.2px;
+}
+.kiosk-idle-sub {
+  margin: -4px 0 0;
+  font-size: 18px !important;
+  color: rgba(25, 31, 40, 0.7) !important;
+}
+.kiosk-status.idle .kiosk-book-qr {
+  margin-top: 12px;
+}
+.kiosk-status.idle .kiosk-book-qr .qr {
+  padding: 18px;
+  border-radius: 24px;
+  box-shadow: 0 12px 32px rgba(120, 80, 0, 0.18);
+}
+.kiosk-status.idle .kiosk-next > span {
+  color: rgba(25, 31, 40, 0.7);
+}
+/* 오른쪽: 흰 판 + 가벼운 숫자패드 */
+.kiosk-auth {
+  gap: 10px;
+}
+.kiosk-camera-frame {
+  background:
+    linear-gradient(var(--primary-500), var(--primary-500)) top left / 36px 5px,
+    linear-gradient(var(--primary-500), var(--primary-500)) top left / 5px 36px,
+    linear-gradient(var(--primary-500), var(--primary-500)) top right / 36px 5px,
+    linear-gradient(var(--primary-500), var(--primary-500)) top right / 5px 36px,
+    linear-gradient(var(--primary-500), var(--primary-500)) bottom left / 36px 5px,
+    linear-gradient(var(--primary-500), var(--primary-500)) bottom left / 5px 36px,
+    linear-gradient(var(--primary-500), var(--primary-500)) bottom right / 36px 5px,
+    linear-gradient(var(--primary-500), var(--primary-500)) bottom right / 5px 36px;
+  background-repeat: no-repeat;
+}
+.kiosk-or {
+  margin: 10px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--grey-500);
+}
+.kiosk-or::before,
+.kiosk-or::after {
+  content: none;
+}
+.kiosk-auth .pinpad-dots span.filled {
+  background: var(--primary-500);
+}
+.kiosk-auth .pinpad-keys {
+  gap: 4px;
+}
+.kiosk-auth .pinpad-keys button,
+.kiosk-auth .pinpad-keys .muted-key {
+  height: 64px;
+  background: transparent;
+  border-radius: 16px;
+}
+.kiosk-auth .pinpad-keys button {
+  font-size: 30px;
+  font-weight: 600;
+}
+.kiosk-auth .pinpad-keys .muted-key {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--grey-500);
+}
+.kiosk-auth .pinpad-keys button:active:not(:disabled) {
+  background: var(--grey-100);
+}
+@media (hover: hover) {
+  .kiosk-auth .pinpad-keys button:hover:not(:disabled) {
+    background: var(--grey-50);
+  }
+}
+.kiosk-auth .kiosk-or {
+  display: block;
+  width: auto;
+  text-align: center;
+}
+
+/* 강조 줄이기: 로고는 메뉴 로고처럼, 왼쪽 판은 흰색 */
+.kiosk-brand {
+  padding: 0;
+  background: none;
+  font-size: 18px;
+}
+.kiosk-brand .icon {
+  font-size: 24px;
+  color: var(--primary-500);
+}
+.kiosk-head .kiosk-zone {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+.kiosk-status.idle {
+  background: #fff;
+  align-items: center;
+  text-align: center;
+  padding: 40px;
+  gap: 12px;
+}
+.kiosk-status.idle .kiosk-status-label {
+  background: var(--green-50);
+  color: var(--green-500);
+}
+.kiosk-status.idle .kiosk-idle-title {
+  font-size: clamp(30px, 3.4vw, 38px);
+  line-height: 1.25;
+  letter-spacing: -0.8px;
+}
+.kiosk-idle-sub {
+  margin: 0;
+  font-size: 17px !important;
+  color: var(--grey-600) !important;
+}
+.kiosk-status.idle .kiosk-book-qr {
+  margin-top: 8px;
+}
+.kiosk-status.idle .kiosk-book-qr .qr {
+  padding: 14px;
+  border-radius: 20px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.kiosk-status.idle .kiosk-next > span {
+  color: var(--grey-600);
+}
+
+/* 촬영 끝내기: 꽉 찬 초록 버튼 */
+.kiosk-finish {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  width: min(100%, 300px);
+  height: 64px;
+  border-radius: 18px;
+  background: var(--green-500);
+  box-shadow: 0 8px 20px rgba(3, 178, 108, 0.25);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+}
+.kiosk-finish .icon {
+  font-size: 26px;
+}
+.kiosk-status.shooting p {
+  margin: 0;
+  color: var(--grey-700);
+  word-break: keep-all;
+}
+
+/* 번호표: 예약 취소는 맨 아래 작은 글자 버튼 */
+.ticket-cancel {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 4px;
+}
+.ticket-cancel button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-600);
+  background: var(--grey-100);
+  cursor: pointer;
+}
+.ticket-cancel button:hover:not(:disabled) {
+  background: var(--grey-200);
+  color: var(--grey-700);
+}
+.ticket-cancel button:disabled {
+  opacity: 0.5;
+}
+
+/* 확인 창: 휴대폰에서는 다른 모달처럼 아래에 붙는 시트 */
+@media (max-width: 767px) {
+  .dialog-backdrop {
+    padding: 0;
+  }
+  .dialog {
+    max-width: none;
+    border-radius: 24px 24px 0 0;
+    padding: 22px 20px calc(16px + env(safe-area-inset-bottom));
+    align-items: stretch;
+    text-align: left;
+  }
+}
+@media (max-width: 767px) {
+  .dialog {
+    animation: dialog-sheet-in 0.22s ease-out;
+    box-shadow: none;
+  }
+}
+@keyframes dialog-sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+/* 하단 시트 손잡이: 휴대폰에서만 · 아래로 당기면 닫혀요 (닫기 ✕ 대신) */
+.sheet-grip {
+  display: none;
+}
+@media (max-width: 767px) {
+  .sheet-grip {
+    display: block;
+    flex: none;
+    align-self: stretch;
+    height: 22px;
+    margin: -10px 0 -4px;
+    touch-action: none;
+    cursor: grab;
+    position: relative;
+  }
+  .sheet-grip::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    width: 40px;
+    height: 5px;
+    margin-left: -20px;
+    border-radius: 999px;
+    background: var(--grey-300);
+  }
+  .form-modal-head {
+    touch-action: none;
+  }
+  .dialog {
+    touch-action: none;
+  }
+  .form-modal-close {
+    display: none !important;
+  }
+}
+@media (max-width: 767px) {
+  /* 입력 모달은 위 여백이 0이라 손잡이를 안쪽으로 */
+  .form-modal > .sheet-grip {
+    height: 24px;
+    margin: 0;
+  }
+  .form-modal > .sheet-grip::before {
+    top: 10px;
+  }
+  .form-modal > .sheet-grip + .form-modal-head {
+    padding-top: 10px;
+  }
+  .dialog > .sheet-grip {
+    margin: -12px 0 2px;
+  }
+}
+
+/* 홈 화면 앱(전체 화면)으로 열 때: 노치·둥근 모서리 피하기 */
+.app {
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.kiosk {
+  padding-top: calc(20px + env(safe-area-inset-top));
+  padding-left: calc(24px + env(safe-area-inset-left));
+  padding-right: calc(24px + env(safe-area-inset-right));
+}
+
+/* ───────── 하얀 배경: 하얀 카드·입력칸이 배경에 묻히지 않게 ───────── */
+.home-filter .search .field-control,
+.search .field-control,
+.region-select .select-trigger {
+  background-color: var(--grey-100);
+}
+.chip {
+  background: var(--grey-100);
+}
+.card,
+.profile-card,
+.ticket-hero,
+.zone-hero-card,
+.page > .stat-grid .stat,
+.ended-card,
+.auth-card,
+.auth-option,
+.kiosk-status,
+.kiosk-auth,
+.kiosk-empty-box {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+@media (min-width: 768px) {
+  .tabbar a.active:not(.tabbar-brand) {
+    background: var(--grey-100);
+  }
+}
+
+/* 하얀 배경용 호버: 흰 카드가 떠오르는 대신 옅은 회색으로만 */
+@media (hover: hover) {
+  .zone-tile:hover {
+    background: var(--grey-50);
+    box-shadow: none;
+    transform: none;
+  }
+  .zone-tile:hover .zone-thumb img,
+  .zone-tile:hover .zone-thumb-icon {
+    transform: scale(1.03);
+  }
+  .tabbar a:not(.tabbar-brand):not(.active):hover {
+    background: var(--grey-50);
+  }
+}
+.zone-tile:active {
+  transform: scale(0.99);
+}
+
+/* 포토존 상세 소개 카드: 하얀 배경 위 옅은 테두리 */
+.zone-hero {
+  border: 1px solid var(--line);
+}
+.zone-body .queue-numbers {
+  grid-template-columns: repeat(2, 1fr);
+}
+.zone-rules {
+  margin-top: 2px;
+}
+
+/* 시설 안내: 작은 태그 모양 */
+.zone-hero-notes {
+  margin-top: 6px;
+  padding: 0;
+  border-top: 0;
+  background: none;
+  border-radius: 0;
+  gap: 6px;
+}
+.zone-hero-notes li {
+  height: 30px;
+  padding: 0 10px 0 8px;
+  gap: 4px;
+  border-radius: 8px;
+  background: var(--grey-100);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--grey-700);
+}
+.zone-hero-notes .icon {
+  font-size: 16px !important;
+  color: var(--grey-500);
 }

@@ -1,15 +1,15 @@
 import type { Zone } from '../types/index.ts'
 import { congestionLabel, fmtWait } from '../utils/format.ts'
 import ZoneThumb from './ZoneThumb.tsx'
-import { Icon } from './ui/index.ts'
+import { RatingLine } from './StarRating.tsx'
 
 /** 포토존 카드 (유튜브처럼 위에 사진, 아래에 이름과 정보) */
-export default function ZoneTile({ zone: z }: { zone: Zone }) {
+export default function ZoneTile({ zone: z, preview }: { zone: Zone; /** 등록 미리보기 (눌러도 이동하지 않음) */ preview?: boolean }) {
   const busy = z.waitingCount > 0 || z.nowServing
   const wait = !z.accepting ? '예약 중지' : busy ? `대기 ${z.waitingCount}팀 · ${fmtWait(z.estWaitSec)}` : '바로 가능'
 
   return (
-    <a className="zone-tile" href={`#/zone/${z.id}`}>
+    <a className={`zone-tile${preview ? ' is-preview' : ''}`} href={preview ? undefined : `#/zone/${z.id}`} aria-disabled={preview || undefined}>
       <ZoneThumb photo={z.photo} icon={z.icon} seed={z.id} alt={`${z.name} 사진`}>
         <span className="thumb-tags">
           {z.accepting && <span className={`thumb-badge ${z.congestion}`}>{congestionLabel[z.congestion]}</span>}
@@ -17,22 +17,13 @@ export default function ZoneTile({ zone: z }: { zone: Zone }) {
         </span>
       </ZoneThumb>
       <div className="zone-tile-body">
-        <span className="zone-tile-icon" aria-hidden="true">
-          <Icon name={z.icon} size={20} />
-        </span>
         <div className="zone-tile-text">
           <h3>{z.name}</h3>
           <p>
-            {z.placeName} · {z.region}
+            {z.placeName}
           </p>
           <p>
-            {z.rating !== null ? (
-              <>
-                <span className="tile-star">★ {z.rating.toFixed(1)}</span> 후기 {z.reviewCount}개
-              </>
-            ) : (
-              '아직 후기가 없어요'
-            )}
+            <RatingLine rating={z.rating} count={z.reviewCount} size={14} />
           </p>
         </div>
       </div>

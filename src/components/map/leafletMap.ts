@@ -1,7 +1,7 @@
 // OpenStreetMap 지도 (Leaflet) — 카카오 키가 없을 때
 import L from 'leaflet'
 import type { LatLng } from '../../types/index.ts'
-import { PIN_SIZE, pinElement, roundLatLng } from './mapCore.ts'
+import { KOREA_BOUNDS, MIN_ZOOM, PIN_SIZE, pinElement, roundLatLng } from './mapCore.ts'
 import type { MapHandle, PinSpec } from './mapCore.ts'
 
 function divIcon(p: Parameters<typeof pinElement>[0]) {
@@ -13,7 +13,12 @@ export function createLeafletMap(el: HTMLElement, center: LatLng, zoom: number):
   const host = document.createElement('div')
   host.className = 'map-host'
   el.appendChild(host)
-  const map = L.map(host, { zoomControl: false }).setView(center, zoom)
+  const map = L.map(host, {
+    zoomControl: false,
+    minZoom: MIN_ZOOM,
+    maxBounds: L.latLngBounds([KOREA_BOUNDS.south - 1, KOREA_BOUNDS.west - 1], [KOREA_BOUNDS.north + 1, KOREA_BOUNDS.east + 1]),
+    maxBoundsViscosity: 1,
+  }).setView(center, zoom)
   L.control.zoom({ position: 'bottomright' }).addTo(map)
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,

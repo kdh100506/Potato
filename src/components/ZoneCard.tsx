@@ -2,6 +2,7 @@ import { IconBox, ListRow } from './ui/index.ts'
 import CongestionBadge from './CongestionBadge.tsx'
 import type { Zone } from '../types/index.ts'
 import { fmtWait } from '../utils/format.ts'
+import { RatingLine } from './StarRating.tsx'
 
 /** 포토존 목록 한 줄 */
 export default function ZoneCard({ zone: z, href }: { zone: Zone; href?: string }) {
@@ -14,9 +15,7 @@ export default function ZoneCard({ zone: z, href }: { zone: Zone; href?: string 
       description={
         <span className="zone-meta">
           {z.rating !== null ? (
-            <span className="zone-meta-rating">
-              ★ <b>{z.rating.toFixed(1)}</b> ({z.reviewCount})
-            </span>
+            <RatingLine rating={z.rating} count={z.reviewCount} size={13} />
           ) : (
             <span>{z.placeName}</span>
           )}

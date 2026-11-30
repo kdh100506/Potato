@@ -53,7 +53,7 @@ export function TagEditor({ value, onChange }: { value: string[]; onChange: (tag
   return (
     <div className="field">
       <span className="field-label">
-        안내 태그 <span className="field-optional">({value.length}/{MAX_TAGS})</span>
+        안내 태그 <span className="field-optional">(선택) {value.length}/{MAX_TAGS}</span>
       </span>
       <div className="tag-picker">
         {TAG_PRESETS.map((p) => (

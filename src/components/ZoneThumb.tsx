@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, CSSProperties } from 'react'
 import { Icon } from './ui/index.ts'
 
 /** 사진이 없을 때 쓰는 배경 색 (포토존마다 다르게, 항상 같은 색) */
@@ -23,6 +23,7 @@ export default function ZoneThumb({
   alt,
   children,
   className,
+  style,
 }: {
   photo: string | null
   icon: string
@@ -30,9 +31,10 @@ export default function ZoneThumb({
   alt: string
   children?: ReactNode
   className?: string
+  style?: CSSProperties
 }) {
   return (
-    <div className={`zone-thumb${photo ? '' : ` no-photo tone-${toneOf(seed)}`}${className ? ` ${className}` : ''}`}>
+    <div className={`zone-thumb${photo ? '' : ` no-photo tone-${toneOf(seed)}`}${className ? ` ${className}` : ''}`} style={style}>
       {photo ? <img src={photo} alt={alt} loading="lazy" /> : <Icon name={icon} className="zone-thumb-icon" />}
       {children}
     </div>
