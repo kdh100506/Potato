@@ -23,8 +23,10 @@ export type Zone = {
   icon: string
   /** 관광지가 정한 안내 태그 (예: 주차 가능) */
   tags: string[]
-  /** 대표 사진 주소 (없으면 null) */
+  /** 목록 사진 주소 (없으면 null) */
   photo: string | null
+  /** 상세 화면 배너 사진 (없으면 목록 사진을 써요) */
+  banner: string | null
   /** 지도 위치 (등록 안 했으면 null) */
   location: LatLng | null
   maxShootSec: number
@@ -197,6 +199,8 @@ export type Review = {
   createdAt: number
   updatedAt: number | null
   mine: boolean
+  /** 내가 신고해서 처리 중인 후기 */
+  reportedByMe: boolean
 }
 
 export type ReviewList = {
@@ -257,4 +261,36 @@ export type PlaceForm = {
   contactEmail: string
   /** 관광지 관리자 권한을 줄 계정 아이디 (비워도 됨) */
   adminUsername: string
+}
+
+/** 문의 · 신고 */
+export type InquiryKind = 'inquiry' | 'report'
+export type InquiryStatus = 'open' | 'answered' | 'resolved'
+export type Inquiry = {
+  id: string
+  kind: InquiryKind
+  /** zone: 포토존 · review: 후기 · service: 포테이토 서비스 */
+  target: 'zone' | 'review' | 'service'
+  zoneId: string
+  zoneName: string
+  placeName: string
+  reviewId: string | null
+  /** 신고할 때의 후기 내용 */
+  reviewText: string | null
+  /** 신고한 후기가 아직 있는지 */
+  reviewExists: boolean
+  /** 신고한 후기를 쓴 사람 (신고한 사람에게는 가린 이름, 관리 화면에는 아이디까지) */
+  reviewAuthor: { name: string; username: string | null } | null
+  /** 신고 사유 key (utils/reports.ts) */
+  reason: string | null
+  content: string
+  status: InquiryStatus
+  answer: string | null
+  answeredBy: string | null
+  answeredAt: number | null
+  /** 답변한 쪽 (place: 관광지 · master: 포테이토 운영팀) · 기관 이름 · 답변한 사람 */
+  answerer: { role: 'place' | 'master'; org: string; name: string | null } | null
+  createdAt: number
+  /** 관광지 · 서비스 관리자 화면에서만 */
+  author: { name: string; username: string | null } | null
 }

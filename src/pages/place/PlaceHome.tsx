@@ -10,7 +10,7 @@ import { fmtWait } from '../../utils/format.ts'
 import { categoryOf } from '../../utils/categories.ts'
 import CongestionBadge from '../../components/CongestionBadge.tsx'
 import {
-  Button, Callout, Card, EmptyState, IconBox, ListRow, Loading, Modal, StatGrid, Top,
+  Badge, Button, Callout, Icon, Card, EmptyState, IconBox, ListRow, Loading, Modal, StatGrid, Top,
 } from '../../components/ui/index.ts'
 
 /** 관광지 관리자 홈: 우리 포토존들의 현재 상태 */
@@ -20,6 +20,8 @@ export default function PlaceHome() {
   const [editingInfo, setEditingInfo] = useState(false)
   const [staffOpen, setStaffOpen] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
+  const inquiries = useLive(() => placeApi.inquiries().catch(() => []), [user?.placeId])
+  const openInquiries = (inquiries.data ?? []).filter((i) => i.status === 'open').length
 
   if (!data) return error ? <Callout tone="error">{error}</Callout> : <Loading />
 
@@ -43,7 +45,12 @@ export default function PlaceHome() {
         ]}
       />
 
-      <Card flush grid title={`포토존 ${zones.length}곳`} right={<Button size="sm" variant="secondary" href="#/place/zones/new">+ 등록</Button>}>
+      <Card flush grid title={`포토존 ${zones.length}곳`} right={
+          <Button size="sm" variant="grey" href="#/place/zones/new" className="add-btn">
+            <Icon name="add" size={18} />
+            포토존 추가
+          </Button>
+        }>
         {zones.map((z) => (
           <ListRow
             key={z.id}
@@ -106,6 +113,13 @@ export default function PlaceHome() {
       )}
 
       <Card flush>
+        <ListRow
+          href="#/place/inquiries"
+          left={<IconBox icon="forum" grey />}
+          title="문의·신고"
+          description={openInquiries ? `답변을 기다리는 문의 ${openInquiries}건` : '사용자가 보낸 문의와 신고를 확인하고 답변해요.'}
+          right={openInquiries ? <Badge tone="orange">{openInquiries}</Badge> : undefined}
+        />
         {isAdmin ? (
           <>
             <ListRow
@@ -117,7 +131,7 @@ export default function PlaceHome() {
             <ListRow
               left={<IconBox icon="lock" grey />}
               title="나가기 비밀번호"
-              description={hasExitPin ? '설정됨 · QR 스캐너와 태블릿을 닫을 때 필요해요' : '설정 안 됨 · 고객이 스캐너 화면을 닫을 수 있어요'}
+              description={hasExitPin ? '설정됨 · 셀프 인증 태블릿 연결을 끊을 때 필요해요' : '설정 안 됨 · 손님이 태블릿 연결을 끊을 수 있어요'}
               onClick={() => setPinOpen(true)}
             />
             <ListRow

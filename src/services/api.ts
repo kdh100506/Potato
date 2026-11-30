@@ -2,12 +2,11 @@
 //  authApi = 회원가입·로그인 / api = 사용자 / placeApi = 관광지 관리자 / masterApi = 서비스 관리자
 // 로그인했으면 모든 요청에 "Authorization: Bearer <토큰>" 을 붙여요.
 import type {
-  AccountSummary, Application, ApplicationForm, AuthResult, MasterApplication, MasterPlace, PlaceForm, PlaceHome,
+  AccountSummary, Application, Inquiry, InquiryKind, ApplicationForm, AuthResult, MasterApplication, MasterPlace, PlaceForm, PlaceHome,
   PlaceInfo, PlaceInfoForm, PlaceZoneDetail, Review, ReviewList, Ticket, User, VerifyResult, Zone, ZoneDetail, ZoneForm,
   ZoneSettings,
 } from '../types/index.ts'
 
-export type LoginKind = 'user' | 'place'
 import { getToken } from './storage.ts'
 
 export class ApiError extends Error {
@@ -44,8 +43,7 @@ export const authApi = {
   signup: (username: string, password: string, name: string, inviteCode?: string) =>
     post<AuthResult>('/auth/signup', { username, password, name, inviteCode }),
   checkInvite: (code: string) => request<{ placeName: string }>(`/auth/invite?code=${encodeURIComponent(code)}`),
-  /** kind='place' 면 관광지 관리자·직원 계정만 로그인돼요 */
-  login: (username: string, password: string, kind: LoginKind = 'user') => post<AuthResult>('/auth/login', { username, password, kind }),
+  login: (username: string, password: string) => post<AuthResult>('/auth/login', { username, password }),
   logout: () => post('/auth/logout'),
   checkUsername: (username: string) =>
     request<{ valid: boolean; available: boolean }>(`/auth/username?username=${encodeURIComponent(username)}`),
@@ -70,6 +68,16 @@ export const api = {
   writeReview: (zoneId: string, rating: number, content: string) => post<Review>(`/zones/${zoneId}/reviews`, { rating, content }),
   updateReview: (reviewId: string, rating: number, content: string) => patch<Review>(`/reviews/${reviewId}`, { rating, content }),
   deleteReview: (reviewId: string) => del(`/reviews/${reviewId}`),
+  /** 포토존 문의 · 신고 */
+  sendInquiry: (zoneId: string, kind: InquiryKind, content: string, reason?: string) => post<Inquiry>(`/zones/${zoneId}/inquiries`, { kind, content, reason }),
+  /** 후기 신고 */
+  reportReview: (reviewId: string, reason: string, content: string) => post<Inquiry>(`/reviews/${reviewId}/report`, { reason, content }),
+  /** 포테이토 서비스에 문의 */
+  askService: (reason: string, content: string) => post<Inquiry>('/inquiries', { reason, content }),
+  /** 내가 보낸 문의 · 신고 */
+  myInquiries: () => request<Inquiry[]>('/me/inquiries'),
+  updateInquiry: (id: string, reason: string, content: string) => patch<Inquiry>(`/me/inquiries/${id}`, { reason, content }),
+  deleteInquiry: (id: string) => del(`/me/inquiries/${id}`),
   /** 내 예약 (로그인 안 했으면 빈 목록) */
   myTickets: () => (getToken() ? request<Ticket[]>('/me/tickets') : Promise.resolve([] as Ticket[])),
 }
@@ -109,6 +117,18 @@ export const placeApi = {
     return data as Zone
   },
   deletePhoto: (zoneId: string) => del<Zone>(`/place/zones/${zoneId}/photo`),
+  /** 상세 화면 배너 사진 */
+  uploadBanner: async (zoneId: string, image: Blob) => {
+    const res = await fetch(`/api/place/zones/${zoneId}/banner`, {
+      method: 'PUT',
+      headers: { 'Content-Type': image.type || 'application/octet-stream', Authorization: `Bearer ${getToken()}` },
+      body: image,
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new ApiError(res.status, data.error ?? '사진을 올리지 못했어요.')
+    return data as Zone
+  },
+  deleteBanner: (zoneId: string) => del<Zone>(`/place/zones/${zoneId}/banner`),
   me: () => request<PlaceHome>('/place/me'),
   createZone: (form: ZoneForm) => post<Zone>('/place/zones', form),
   zone: (id: string) => request<PlaceZoneDetail>(`/place/zones/${id}`),
@@ -118,6 +138,9 @@ export const placeApi = {
   callNext: (zoneId: string) => post(`/place/zones/${zoneId}/call-next`),
   checkin: (ticketId: string, code: string) => post(`/place/tickets/${ticketId}/checkin`, { code }),
   act: (ticketId: string, action: 'finish' | 'noshow') => post(`/place/tickets/${ticketId}/${action}`),
+  /** 우리 포토존에 온 문의 · 신고 · 답변 */
+  inquiries: () => request<Inquiry[]>('/place/inquiries'),
+  answer: (id: string, answer: string) => post<Inquiry>(`/place/inquiries/${id}/answer`, { answer }),
 }
 
 /** 서비스 관리자 */
@@ -134,6 +157,11 @@ export const masterApi = {
   deletePlace: (placeId: string) => del(`/master/places/${placeId}`),
   /** 처리한 제휴 요청 기록 지우기 */
   deleteApplication: (id: string) => del(`/master/applications/${id}`),
+  /** 모든 문의 · 신고 보기 · 신고 처리 완료 (후기 신고는 후기 삭제도) */
+  inquiries: () => request<Inquiry[]>('/master/inquiries'),
+  /** 포테이토 문의에 답변 */
+  answer: (id: string, answer: string) => post<Inquiry>(`/master/inquiries/${id}/answer`, { answer }),
+  resolveReport: (id: string, answer: string, deleteReview = false) => post<Inquiry>(`/master/reports/${id}/resolve`, { answer, deleteReview }),
 }
 
 // ───── 셀프 인증 태블릿 (관리자 로그인 없이, 연결 토큰으로만) ─────

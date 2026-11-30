@@ -255,6 +255,7 @@ db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_places_invite ON places(invite_co
 
 // 셀프 인증 태블릿(키오스크) 연결 토큰 — 포토존마다 하나, 해시로 저장
 addColumn('zones', 'kiosk_token_hash', 'TEXT')
+addColumn('zones', 'banner_url', 'TEXT')                  // 상세 화면 위 배너 사진 (없으면 목록 사진)
 // 나가기 비밀번호 (숫자 6자리): 스캐너 전체 화면 · 셀프 인증 태블릿을 닫을 때
 addColumn('places', 'exit_pin_hash', 'TEXT')
 
@@ -268,3 +269,35 @@ db.exec(`
     lng = (SELECT AVG(lng) FROM zones WHERE zones.place_id = places.id AND lng IS NOT NULL)
   WHERE lat IS NULL AND id LIKE 'p-%'
 `)
+
+// 문의 · 신고
+//  kind: inquiry(문의 → 관광지가 답변) | report(신고 → 관광지·서비스 관리자가 확인)
+//  target: zone(포토존) | review(후기 — 서비스 관리자만 처리)
+db.exec(`
+  CREATE TABLE IF NOT EXISTS inquiries (
+    id            TEXT PRIMARY KEY,
+    kind          TEXT NOT NULL,
+    target        TEXT NOT NULL,
+    zone_id       TEXT NOT NULL,
+    place_id      TEXT NOT NULL,
+    review_id     TEXT,
+    review_text   TEXT,               -- 신고할 때의 후기 내용 (후기가 지워져도 남김)
+    user_id       TEXT,
+    author_name   TEXT NOT NULL,
+    reason        TEXT,               -- 신고 사유 (utils/reports.ts 의 key)
+    content       TEXT NOT NULL,
+    status        TEXT NOT NULL DEFAULT 'open',  -- open | answered | resolved
+    answer        TEXT,
+    answered_by   TEXT,
+    answered_at   INTEGER,
+    created_at    INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_inquiries_place ON inquiries(place_id, created_at);
+  CREATE INDEX IF NOT EXISTS idx_inquiries_user ON inquiries(user_id, created_at);
+  -- 같은 사람은 처리 전인 신고가 있으면 같은 후기를 또 신고할 수 없어요 (검사는 routes/inquiries.ts)
+  DROP INDEX IF EXISTS idx_inquiries_review_once;
+`)
+addColumn('inquiries', 'answerer_role', 'TEXT')   // 답변한 쪽: place(관광지) | master(포테이토 운영팀)
+addColumn('inquiries', 'answerer_name', 'TEXT')   // 답변한 사람 이름
+addColumn('inquiries', 'review_author_id', 'TEXT')     // 신고한 후기를 쓴 사람 (후기가 지워져도 남김)
+addColumn('inquiries', 'review_author_name', 'TEXT')

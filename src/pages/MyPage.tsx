@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import type { FormEvent } from 'react'
 import { authApi } from '../services/api.ts'
 import { signOut, updateUser } from '../services/auth.ts'
 import { useAuth } from '../hooks/useAuth.ts'
 import { go } from '../utils/navigation.ts'
 import RequireLogin from '../components/RequireLogin.tsx'
-import { Badge, Button, Callout, Card, Checkbox, IconBox, ListRow, Modal, TextField } from '../components/ui/index.ts'
+import InquiryModal from '../components/InquiryModal.tsx'
+import { Button, Callout, Card, Checkbox, IconBox, ListRow, Modal, TextField, ModalActions } from '../components/ui/index.ts'
 
 /** 마이: 내 계정 · 권한 · 바로가기 · 비밀번호 · 로그아웃 */
 export default function MyPage() {
@@ -19,6 +20,7 @@ export default function MyPage() {
 function MyPageInner() {
   const { user } = useAuth()
   const [panel, setPanel] = useState<'name' | 'password' | 'delete' | null>(null)
+  const [asking, setAsking] = useState(false)
   if (!user) return null
 
   const settings = (
@@ -60,47 +62,48 @@ function MyPageInner() {
   return (
     <>
       <section className="profile-card">
-        <div className="profile-avatar" aria-hidden="true">
-          {[...user.name][0]}
+        <div className="profile-main">
+          <div className="profile-avatar" aria-hidden="true">
+            {[...user.name][0]}
+          </div>
+          <div className="profile-text">
+            <h1>{user.name}님</h1>
+            <span>
+              @{user.username}
+              {user.role === 'master' ? ' · 서비스 관리자' : user.placeId ? ` · ${user.placeName} ${user.placeRole === 'staff' ? '직원' : '관리자'}` : ''}
+            </span>
+          </div>
         </div>
-        <div className="profile-text">
-          <h1>{user.name}님</h1>
-          <span>@{user.username}</span>
-        </div>
-        <div className="profile-badges">
-          <Badge tone="grey" large>
-            사용자
-          </Badge>
-          {user.placeId && (
-            <Badge tone={user.placeActive ? 'green' : 'grey'} large>
-              {user.placeName} {user.placeRole === 'staff' ? '직원' : '관리자'}{user.placeActive ? '' : ' (제휴 중지)'}
-            </Badge>
-          )}
-          {user.role === 'master' && (
-            <Badge tone="blue" large>
-              서비스 관리자
-            </Badge>
-          )}
-        </div>
+
       </section>
 
       <Card flush title="바로가기">
         <ListRow href="#/tickets" left={<IconBox icon="confirmation_number" />} title="내 예약" />
-        {user.placeId ? (
-          <ListRow href="#/place" left={<IconBox icon="apartment" />} title="관광지 관리" description={user.placeName ?? undefined} />
-        ) : (
-          <ListRow href="#/place" left={<IconBox icon="handshake" />} title="관광지 제휴 요청" description="관광지를 운영한다면 포토존을 등록할 수 있어요." />
+        <ListRow href="#/inquiries" left={<IconBox icon="forum" />} title="문의·신고 내역" />
+        <ListRow left={<IconBox icon="support_agent" />} title="포테이토에 문의하기" onClick={() => setAsking(true)} />
+        {user.placeId && (
+          <ListRow
+            href="#/place"
+            left={<IconBox icon="apartment" />}
+            title="관광지 관리"
+            description={`${user.placeName} · ${user.placeRole === 'staff' ? '직원' : '관리자'}${user.placeActive ? '' : ' · 제휴 중지'}`}
+          />
         )}
         {user.role === 'master' && (
           <ListRow href="#/master" left={<IconBox icon="admin_panel_settings" />} title="서비스 관리자" description="제휴 요청 처리 · 관광지 관리" />
         )}
+        {!user.placeId && user.role !== 'master' && (
+          <ListRow href="#/place" left={<IconBox icon="handshake" />} title="관광지 제휴 요청" description="관광지를 운영한다면 포토존을 등록할 수 있어요." />
+        )}
       </Card>
       {settings}
+      {asking && <InquiryModal target="service" onClose={() => setAsking(false)} />}
     </>
   )
 }
 
 function ChangeName({ current, onDone }: { current: string; onDone: () => void }) {
+  const formId = useId()
   const [name, setName] = useState(current)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -121,19 +124,23 @@ function ChangeName({ current, onDone }: { current: string; onDone: () => void }
   }
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form id={formId} className="form" onSubmit={submit}>
         <TextField label="이름(닉네임)" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} required />
         {error && <Callout tone="error">{error}</Callout>}
-        <div className="modal-actions">
-          <Button type="submit" block loading={busy}>
+        <ModalActions>
+          <Button variant="grey" onClick={onDone}>
+            취소
+          </Button>
+          <Button type="submit" form={formId} loading={busy}>
             저장
           </Button>
-        </div>
+        </ModalActions>
     </form>
   )
 }
 
 function ChangePassword({ onDone }: { onDone: () => void }) {
+  const formId = useId()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [busy, setBusy] = useState(false)
@@ -155,7 +162,7 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form id={formId} className="form" onSubmit={submit}>
         <TextField label="현재 비밀번호" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
         <TextField
           label="새 비밀번호"
@@ -167,17 +174,21 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
           required
         />
         {message && <Callout tone={message.tone}>{message.text}</Callout>}
-        <div className="modal-actions">
-          <Button type="submit" block loading={busy}>
+        <ModalActions>
+          <Button variant="grey" onClick={onDone}>
+            취소
+          </Button>
+          <Button type="submit" form={formId} loading={busy}>
             바꾸기
           </Button>
-        </div>
+        </ModalActions>
     </form>
   )
 }
 
 /** 회원 탈퇴: 비밀번호를 한 번 더 확인 */
 function DeleteAccount({ onCancel }: { onCancel: () => void }) {
+  const formId = useId()
   const [password, setPassword] = useState('')
   const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -200,7 +211,7 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
   }
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form id={formId} className="form" onSubmit={submit}>
         <ul className="rules">
           <li>진행 중인 예약은 모두 취소돼요.</li>
           <li>관광지 관리자·직원 권한이 있다면 함께 없어져요.</li>
@@ -212,14 +223,14 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
           위 내용을 확인했고, 탈퇴할게요.
         </Checkbox>
         {error && <Callout tone="error">{error}</Callout>}
-        <div className="btn-row modal-actions">
+        <ModalActions>
           <Button variant="grey" onClick={onCancel}>
             취소
           </Button>
-          <Button type="submit" variant="danger" loading={busy}>
+          <Button type="submit" form={formId} variant="danger" loading={busy}>
             탈퇴하기
           </Button>
-        </div>
+        </ModalActions>
     </form>
   )
 }

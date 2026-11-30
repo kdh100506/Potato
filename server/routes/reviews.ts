@@ -32,17 +32,18 @@ const q = {
   ),
   update: db.prepare('UPDATE reviews SET rating = ?, content = ?, updated_at = ? WHERE id = ?'),
   remove: db.prepare('DELETE FROM reviews WHERE id = ?'),
+  myOpenReports: db.prepare("SELECT review_id FROM inquiries WHERE user_id = ? AND zone_id = ? AND target = 'review' AND status = 'open'"),
 }
 
 /** 이름은 가운데를 가려서 보여줌 (예: 김포테 → 김*테) */
-function maskName(name: string) {
+export function maskName(name: string) {
   const chars = [...name]
   if (chars.length <= 1) return name
   if (chars.length === 2) return chars[0] + '*'
   return chars[0] + '*'.repeat(chars.length - 2) + chars[chars.length - 1]
 }
 
-function view(r: ReviewRow, userId: string | undefined) {
+function view(r: ReviewRow, userId: string | undefined, reported?: Set<string>) {
   return {
     id: r.id,
     rating: r.rating,
@@ -51,6 +52,8 @@ function view(r: ReviewRow, userId: string | undefined) {
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     mine: !!userId && r.user_id === userId,
+    /** 내가 신고해서 처리 중인 후기 */
+    reportedByMe: !!reported?.has(r.id),
   }
 }
 
@@ -69,13 +72,14 @@ export async function reviewRoutes({ req, res, method, path }: Ctx): Promise<boo
     const s = q.summary.get(zone.id) as { avg: number | null; n: number }
     const stars = Object.fromEntries((q.stars.all(zone.id) as { rating: number; n: number }[]).map((r) => [r.rating, r.n]))
     const myReview = user ? (q.mine.get(zone.id, user.id) as { id: string } | undefined) : undefined
+    const reported = new Set(user ? (q.myOpenReports.all(user.id, zone.id) as { review_id: string }[]).map((x) => x.review_id) : [])
     send(res, 200, {
       average: s.avg === null ? null : Math.round(s.avg * 10) / 10,
       count: s.n,
       stars,
       canWrite: !!user && !myReview && !!q.visited.get(zone.id, user.id),
       hasVisited: !!user && !!q.visited.get(zone.id, user.id),
-      items: (q.list.all(zone.id) as ReviewRow[]).map((r) => view(r, user?.id)),
+      items: (q.list.all(zone.id) as ReviewRow[]).map((r) => view(r, user?.id, reported)),
     })
     return true
   }
