@@ -11,13 +11,15 @@
 // └── routes/
 //     ├── auth.ts       회원가입 · 로그인 · 내 정보
 //     ├── reviews.ts    후기 (쓰기 · 수정 · 삭제)
+//     ├── inquiries.ts  문의 · 신고 (포토존 · 후기)
 //     ├── public.ts     사용자 (포토존 목록 · 예약 현황 · 예약 · 내 QR)
 //     ├── place.ts      관광지 관리자 (제휴 요청 · 포토존 등록 · 예약 목록 · QR 확인)
 //     └── master.ts     서비스 관리자 (제휴 수락/거절 · 관광지 등록 · 권한 부여)
 import http from 'node:http'
-import type { ServerResponse } from 'node:http'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { gzipSync } from 'node:zlib'
 import { readFile, stat } from 'node:fs/promises'
-import { extname, join, normalize } from 'node:path'
+import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { HttpError, send } from './http.ts'
 import { serveUpload } from './uploads.ts'
@@ -27,6 +29,7 @@ import type { ZoneRow } from './queue.ts'
 import { authRoutes } from './routes/auth.ts'
 import { publicRoutes } from './routes/public.ts'
 import { reviewRoutes } from './routes/reviews.ts'
+import { inquiryRoutes } from './routes/inquiries.ts'
 import { placeRoutes } from './routes/place.ts'
 import { masterRoutes } from './routes/master.ts'
 import { kioskRoutes } from './routes/kiosk.ts'
@@ -41,12 +44,12 @@ setInterval(() => {
   if (changed) broadcast()
 }, 1000)
 
-// 연결 유지용 신호
+// 연결 유지 + "실시간 신호가 잘 오고 있어요" 확인용 (화면은 이게 끊기면 2초마다 직접 새로 불러와요)
 setInterval(() => {
-  for (const res of sseClients) res.write(': ping\n\n')
-}, 25000)
+  for (const res of sseClients) res.write('event: ping\ndata: 1\n\n')
+}, 8000)
 
-const routes = [authRoutes, reviewRoutes, publicRoutes, placeRoutes, masterRoutes, kioskRoutes]
+const routes = [authRoutes, inquiryRoutes, reviewRoutes, publicRoutes, placeRoutes, masterRoutes, kioskRoutes]
 
 async function handleApi(ctx: Ctx) {
   for (const route of routes) if (await route(ctx)) return
@@ -62,9 +65,17 @@ const MIME: Record<string, string> = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
 }
 
-async function serveStatic(res: ServerResponse, path: string) {
+// 글자 파일(html·js·css 등)은 gzip 으로 줄여서 보내요 (한 번 줄인 건 메모리에 보관)
+const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.svg', '.json', '.webmanifest'])
+const gzCache = new Map<string, Buffer>()
+
+async function serveStatic(req: IncomingMessage, res: ServerResponse, path: string) {
   const safe = normalize(decodeURIComponent(path)).replace(/^(\.\.[/\\])+/, '')
   let file = join(DIST_DIR, safe)
   if (!file.startsWith(DIST_DIR)) file = join(DIST_DIR, 'index.html')
@@ -74,9 +85,26 @@ async function serveStatic(res: ServerResponse, path: string) {
     file = join(DIST_DIR, 'index.html')
   }
   try {
-    const data = await readFile(file)
-    res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' })
-    res.end(data)
+    const ext = extname(file)
+    const headers: Record<string, string> = {
+      'Content-Type': MIME[ext] ?? 'application/octet-stream',
+      // 빌드 파일(assets/이름-해시.js)은 내용이 바뀌면 이름도 바뀌어서 오래 캐시해도 돼요. index.html 은 늘 새로.
+      'Cache-Control': file.includes(`${sep}assets${sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache',
+      Vary: 'Accept-Encoding',
+    }
+    const gzipOk = COMPRESSIBLE.has(ext) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))
+    if (gzipOk) {
+      let gz = gzCache.get(file)
+      if (!gz) {
+        gz = gzipSync(await readFile(file), { level: 9 })
+        if (file.includes(`${sep}assets${sep}`)) gzCache.set(file, gz) // index.html 은 다시 빌드하면 바뀌어서 보관 안 함
+      }
+      res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip' })
+      res.end(gz)
+      return
+    }
+    res.writeHead(200, headers)
+    res.end(await readFile(file))
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
     res.end('프런트엔드가 아직 빌드되지 않았어요. 개발 중에는 npm run dev 로 실행하세요.')
@@ -89,7 +117,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (path.startsWith('/api/')) await handleApi({ req, res, method, path })
     else if (path.startsWith('/uploads/')) await serveUpload(res, path)
-    else await serveStatic(res, path)
+    else await serveStatic(req, res, path)
   } catch (err) {
     if (err instanceof HttpError) return send(res, err.status, { error: err.message })
     console.error(err)
