@@ -9,4 +9,4 @@ export { Top, Card, Split, Narrow, Columns, BottomCTA, StatGrid, EmptyState, Loa
 export { Badge, ListRow, IconBox, Callout, ProgressBar } from './Display.tsx'
 export type { Tone } from './Display.tsx'
 export { Tabs, Chips, Switch, Stepper } from './Controls.tsx'
-export { default as Modal } from './Modal.tsx'
+export { default as Modal, ModalActions } from './Modal.tsx'
