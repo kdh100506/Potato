@@ -9,7 +9,7 @@ import { HttpError, send, readJson } from '../http.ts'
 import type { Ctx } from '../http.ts'
 import { sql, getZone, openTickets, isActive, zoneSummary, ticketView, afterChange } from '../queue.ts'
 import type { ZoneRow } from '../queue.ts'
-import { checkExitPin, verifyTicket } from './place.ts'
+import { checkExitPin, hasExitPin, verifyTicket } from './place.ts'
 
 const q = {
   zoneByKiosk: db.prepare('SELECT id FROM zones WHERE kiosk_token_hash = ?'),
@@ -82,7 +82,13 @@ export async function kioskRoutes({ req, res, method, path }: Ctx): Promise<bool
   // 태블릿 연결 끊기: 관광지 나가기 비밀번호가 맞아야 해요 (고객이 마음대로 끄지 못하게)
   if (method === 'POST' && path === '/api/kiosk/unlock') {
     const { zone } = requireKiosk(req)
-    send(res, 200, { ok: checkExitPin(zone.place_id, (await readJson(req)).pin) })
+    const pin = (await readJson(req)).pin
+    // 비밀번호 없이는 못 나가요 (없으면 관리 화면에서 연결을 끊어야 해요)
+    if (!hasExitPin(zone.place_id) || !/^\d{6}$/.test(String(pin ?? ''))) {
+      send(res, 200, { ok: false })
+      return true
+    }
+    send(res, 200, { ok: checkExitPin(zone.place_id, pin) })
     return true
   }
 

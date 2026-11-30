@@ -35,7 +35,7 @@ export default function ExitPinForm({ hasPin, onDone }: { hasPin: boolean; onDon
   return (
     <div className="exit-pin-form">
       <p className="muted">
-        QR 스캐너 전체 화면과 셀프 인증 태블릿을 닫을 때 이 비밀번호가 필요해요. 고객이 기기를 마음대로 끄거나 관리 화면으로 나가지 못해요.
+        셀프 인증 태블릿의 연결을 끊을 때 이 비밀번호가 필요해요. 손님이 태블릿을 마음대로 끄거나 설정을 바꾸지 못해요.
       </p>
       <b className="exit-pin-step">{first ? '한 번 더 눌러 주세요' : hasPin ? '새 비밀번호 6자리' : '비밀번호 6자리'}</b>
       <PinPad key={first ?? 'first'} onComplete={complete} disabled={busy} />

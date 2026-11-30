@@ -7,7 +7,7 @@ import PlaceHome from './PlaceHome.tsx'
 export default function PlacePage() {
   const { user } = useAuth()
   return (
-    <RequireLogin kind="place" message="관광지 관리자·직원 계정으로 로그인하면 포토존을 관리할 수 있어요. 아직 제휴 전이라면 일반 회원으로 로그인한 뒤 제휴를 요청해 주세요.">
+    <RequireLogin message="로그인하면 우리 관광지 포토존을 관리하거나, 제휴를 요청할 수 있어요.">
       {user?.placeId ? <PlaceHome /> : <PlaceLanding />}
     </RequireLogin>
   )

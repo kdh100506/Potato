@@ -39,7 +39,15 @@ export async function publicRoutes({ req, res, method, path }: Ctx): Promise<boo
   let m: RegExpMatchArray | null
 
   if (method === 'GET' && path === '/api/events') {
-    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' })
+    // 중간 프록시(Cloudflare 터널 등)가 모아 두지 않고 바로 흘려보내게
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      'Content-Encoding': 'identity',
+    })
+    res.flushHeaders()
     res.write('retry: 2000\n\n')
     sseClients.add(res)
     req.on('close', () => sseClients.delete(res))

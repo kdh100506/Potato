@@ -75,8 +75,10 @@ const q = {
   deleteZoneTickets: db.prepare('DELETE FROM tickets WHERE zone_id = ?'),
   deleteZone: db.prepare('DELETE FROM zones WHERE id = ?'),
   setPhoto: db.prepare('UPDATE zones SET photo_url = ? WHERE id = ?'),
+  setBanner: db.prepare('UPDATE zones SET banner_url = ? WHERE id = ?'),
   setLocation: db.prepare('UPDATE zones SET lat = ?, lng = ? WHERE id = ?'),
   deleteZoneReviews: db.prepare('DELETE FROM reviews WHERE zone_id = ?'),
+  deleteZoneInquiries: db.prepare('DELETE FROM inquiries WHERE zone_id = ?'),
   updateApplication: db.prepare(
     'UPDATE place_applications SET place_name = ?, region = ?, address = ?, message = ?, contact_name = ?, contact_phone = ?, contact_email = ? WHERE id = ?',
   ),
@@ -95,6 +97,7 @@ const q = {
   setInvite: db.prepare('UPDATE places SET invite_code = ? WHERE id = ?'),
   setKiosk: db.prepare('UPDATE zones SET kiosk_token_hash = ? WHERE id = ?'),
   setExitPin: db.prepare('UPDATE places SET exit_pin_hash = ? WHERE id = ?'),
+  kioskConnectedInPlace: db.prepare('SELECT 1 FROM zones WHERE place_id = ? AND kiosk_token_hash IS NOT NULL LIMIT 1'),
   exitPin: db.prepare('SELECT exit_pin_hash FROM places WHERE id = ?'),
   ticketByCode: db.prepare(
     "SELECT * FROM tickets WHERE zone_id = ? AND checkin_code = ? AND status IN ('waiting', 'called', 'shooting')",
@@ -214,6 +217,9 @@ export function grantablePlaceUser(username: string): UserRow {
 
 // 나가기 비밀번호 확인 (틀린 횟수 제한: 관광지마다 1분에 5번)
 const exitFailures = new Map<string, number[]>()
+/** 나가기 비밀번호를 정했는지 */
+export const hasExitPin = (placeId: string) => !!(q.exitPin.get(placeId) as { exit_pin_hash: string | null } | undefined)?.exit_pin_hash
+
 export function checkExitPin(placeId: string, pin: unknown): boolean {
   const row = q.exitPin.get(placeId) as { exit_pin_hash: string | null } | undefined
   if (!row?.exit_pin_hash) return true // 설정 안 했으면 그냥 나갈 수 있어요
@@ -234,7 +240,7 @@ function requirePlaceAdmin(user: UserRow) {
 }
 
 /** 관광지 관리자 또는 직원 계정 + 그 관광지 */
-function requirePlace(req: IncomingMessage): { user: UserRow; place: PlaceRow } {
+export function requirePlace(req: IncomingMessage): { user: UserRow; place: PlaceRow } {
   const user = requireUser(req)
   const place = user.place_id ? (q.place.get(user.place_id) as PlaceRow | undefined) : undefined
   if (!place) throw new HttpError(403, '관광지 관리 권한이 없는 계정이에요. 제휴를 요청하거나 관광지 관리자에게 직원 추가를 요청해 주세요.')
@@ -385,6 +391,8 @@ export async function placeRoutes({ req, res, method, path }: Ctx): Promise<bool
     }
     if (method === 'DELETE') {
       requirePlaceAdmin(user)
+      // 태블릿은 이 비밀번호로만 끌 수 있어서, 연결된 태블릿이 있으면 못 없애요
+      if (q.kioskConnectedInPlace.get(place.id)) throw new HttpError(409, '셀프 인증 태블릿이 연결돼 있어 나가기 비밀번호를 없앨 수 없어요. 태블릿 연결을 먼저 끊어 주세요.')
       q.setExitPin.run(null, place.id)
       send(res, 200, { ok: true })
       return true
@@ -504,8 +512,10 @@ export async function placeRoutes({ req, res, method, path }: Ctx): Promise<bool
     assertNoOpenTickets([zone.id])
     q.deleteZoneTickets.run(zone.id)
     q.deleteZoneReviews.run(zone.id)
+    q.deleteZoneInquiries.run(zone.id)
     q.deleteZone.run(zone.id)
     await removeImage(zone.photo_url)
+    await removeImage(zone.banner_url)
     broadcast()
     send(res, 200, { ok: true })
     return true
@@ -522,11 +532,26 @@ export async function placeRoutes({ req, res, method, path }: Ctx): Promise<bool
     return true
   }
 
+  // 상세 배너 사진 올리기 / 지우기 (없으면 상세 화면에도 목록 사진을 써요)
+  if ((method === 'PUT' || method === 'DELETE') && (m = path.match(/^\/api\/place\/zones\/([\w-]+)\/banner$/))) {
+    const zone = requireMyZone(place, m[1])
+    const url = method === 'PUT' ? await saveImage(req, `${zone.id}-banner`) : null
+    q.setBanner.run(url, zone.id)
+    await removeImage(zone.banner_url)
+    broadcast()
+    send(res, 200, zoneSummary(getZone(zone.id)!))
+    return true
+  }
+
   // QR 스캔 → 본인 확인 (상태는 바꾸지 않음)
   // 셀프 인증 태블릿 연결 (새 연결을 만들면 예전 태블릿은 끊겨요) · 연결 해제
   if ((m = path.match(/^\/api\/place\/zones\/([\w-]+)\/kiosk$/))) {
     const zone = requireMyZone(place, m[1])
     if (method === 'POST') {
+      // 손님이 태블릿을 마음대로 끄지 못하게, 나가기 비밀번호가 있어야 연결할 수 있어요
+      if (!(q.exitPin.get(place.id) as { exit_pin_hash: string | null } | undefined)?.exit_pin_hash) {
+        throw new HttpError(409, '나가기 비밀번호를 먼저 정해 주세요. 관광지 관리 홈 › 나가기 비밀번호에서 정할 수 있어요.')
+      }
       const token = newToken()
       q.setKiosk.run(sha256(token), zone.id)
       send(res, 200, { token })

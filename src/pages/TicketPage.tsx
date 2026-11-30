@@ -131,11 +131,12 @@ function TicketView({ id }: { id: string }) {
             </Callout>
           )}
           <Callout icon="qr_code_2">차례가 되면 이 화면에 QR이 나와요. 포토존 관리자에게 보여주면 촬영을 시작할 수 있어요.</Callout>
-          <BottomCTA>
-            <Button variant="grey" block loading={busy} onClick={() => act('cancel')}>
+          {/* 취소는 보조 동작이라 화면 아래에 붙이지 않고 맨 끝에 조용히 */}
+          <div className="ticket-cancel">
+            <button type="button" disabled={busy} onClick={() => act('cancel')}>
               예약 취소
-            </Button>
-          </BottomCTA>
+            </button>
+          </div>
         </>
       )}
 
@@ -147,11 +148,12 @@ function TicketView({ id }: { id: string }) {
             <ProgressBar value={pct} />
             <p className="hint center">시간 안에 QR 인증을 하지 않으면 다음 팀으로 넘어가요.</p>
           </Card>
-          <BottomCTA>
-            <Button variant="grey" block loading={busy} onClick={() => act('cancel')}>
+          {/* 취소는 보조 동작이라 화면 아래에 붙이지 않고 맨 끝에 조용히 */}
+          <div className="ticket-cancel">
+            <button type="button" disabled={busy} onClick={() => act('cancel')}>
               예약 취소
-            </Button>
-          </BottomCTA>
+            </button>
+          </div>
         </>
       )}
 

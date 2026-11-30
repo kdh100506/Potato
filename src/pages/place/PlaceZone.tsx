@@ -1,31 +1,29 @@
-import { confirmDialog } from '../../services/dialog.ts'
-import { useState } from 'react'
+import { alertDialog, confirmDialog } from '../../services/dialog.ts'
+import { useEffect, useState } from 'react'
 import { kioskToken, placeApi } from '../../services/api.ts'
 import { signOut } from '../../services/auth.ts'
 import { handleAuthError } from '../../services/placeAuth.ts'
 import { useLive } from '../../hooks/useLive.ts'
 import { useNow } from '../../hooks/useNow.ts'
-import type { PlaceZoneDetail, Ticket, VerifyResult } from '../../types/index.ts'
+import type { PlaceZoneDetail, Ticket } from '../../types/index.ts'
 import { fmtClock, fmtMin, fmtWait, numBoxClass, statusLabel } from '../../utils/format.ts'
 import CongestionBadge from '../../components/CongestionBadge.tsx'
-import QrScanner from '../../components/QrScanner.tsx'
-import type { ScanOutcome } from '../../components/QrScanner.tsx'
 import ZoneSettingsForm from '../../components/ZoneSettingsForm.tsx'
 import ZoneInfoForm from '../../components/ZoneInfoForm.tsx'
 import PhotoPicker from '../../components/PhotoPicker.tsx'
 import ZoneLocationForm from '../../components/map/ZoneLocationForm.tsx'
 import { go } from '../../utils/navigation.ts'
 import {
-  Badge, Button, Callout, Card, EmptyState, Icon, IconBox, ListRow, Loading, Modal, StatGrid, Switch, Tabs, Top,
+  Button, Callout, Card, EmptyState, Icon, IconBox, ListRow, Loading, Modal, StatGrid, Switch, Tabs, Top, ModalActions,
 } from '../../components/ui/index.ts'
 
-type Tab = 'scan' | 'list' | 'settings'
+type Tab = 'device' | 'list' | 'settings'
 
-/** 관광지 관리자: 포토존 하나 운영 (QR 확인 · 예약 목록 · 설정) */
+/** 관광지 관리자: 포토존 하나 운영 (셀프 인증 태블릿 · 예약 목록 · 설정) */
 export default function PlaceZone({ id }: { id: string }) {
   const { data, error, refresh } = useLive(() => placeApi.zone(id).catch(handleAuthError), [id])
   const now = useNow()
-  const [tab, setTab] = useState<Tab>('scan')
+  const [tab, setTab] = useState<Tab>('device')
   const [actionError, setActionError] = useState<string | null>(null)
 
   async function run(fn: () => Promise<unknown>) {
@@ -79,7 +77,7 @@ export default function PlaceZone({ id }: { id: string }) {
 
       <Tabs<Tab>
         items={[
-          { key: 'scan', label: 'QR 확인' },
+          { key: 'device', label: '셀프 인증' },
           { key: 'list', label: '예약 목록', count: queue.length },
           { key: 'settings', label: '설정' },
         ]}
@@ -89,7 +87,7 @@ export default function PlaceZone({ id }: { id: string }) {
       {actionError && <Callout tone="error">{actionError}</Callout>}
 
       <div key={tab} className="tab-panel">
-        {tab === 'scan' && <VerifyPanel zoneId={zone.id} onCheckedIn={refresh} />}
+        {tab === 'device' && <KioskPanel zoneId={zone.id} connected={!!zone.kioskConnected} onChange={refresh} />}
 
         {tab === 'list' && (
           <Card flush title="예약 목록">
@@ -107,7 +105,7 @@ export default function PlaceZone({ id }: { id: string }) {
           </Card>
         )}
 
-        {tab === 'settings' && <ZoneSettingsPanel zone={zone} run={run} refresh={refresh} />}
+        {tab === 'settings' && <ZoneSettingsPanel zone={zone} run={run} />}
       </div>
     </>
   )
@@ -130,41 +128,9 @@ function QueueRow({ ticket: t, order, onExclude }: { ticket: Ticket; order: numb
   )
 }
 
-const verdict: Record<VerifyResult['result'], { cls: string; icon: string; title: string }> = {
-  ok: { cls: 'ok', icon: 'check_circle', title: '예약 확인됨' },
-  not_yet: { cls: 'warn', icon: 'hourglass_top', title: '아직 차례가 아니에요' },
-  already: { cls: 'warn', icon: 'photo_camera', title: '이미 촬영 중이에요' },
-  expired: { cls: 'bad', icon: 'block', title: '지난 예약이에요' },
-  wrong_zone: { cls: 'bad', icon: 'wrong_location', title: '다른 포토존 예약이에요' },
-  invalid: { cls: 'bad', icon: 'error', title: '확인할 수 없는 QR이에요' },
-}
-
-/** QR 스캔 → 결과 확인 → 촬영 시작 */
-function VerifyPanel({ zoneId, onCheckedIn }: { zoneId: string; onCheckedIn: () => void }) {
-  // QR · 코드 확인 → 지금 차례면 바로 촬영 시작 (고객이 직접 써도 되게)
-  async function scan(input: { qr?: string; code?: string }): Promise<ScanOutcome> {
-    const r = await placeApi.verify(zoneId, input).catch(handleAuthError)
-    if (r.result === 'ok' && r.ticket && r.code) {
-      await placeApi.checkin(r.ticket.id, r.code)
-      onCheckedIn()
-      return { tone: 'ok', title: `${r.ticket.number}번 인증 완료!`, message: `${r.ticket.name} · ${r.ticket.partySize}명 — 촬영을 시작하세요.` }
-    }
-    const wait = r.result === 'not_yet' || r.result === 'already'
-    return { tone: wait ? 'wait' : 'bad', title: verdict[r.result].title, message: r.message }
-  }
-
-  return (
-    <Card title="예약자 QR 확인">
-      <p className="muted">
-        시작하면 화면 전체가 QR 스캐너와 숫자 키패드가 돼요. 차례인 예약이 맞으면 바로 촬영이 시작되고, 닫을 때는 나가기 비밀번호가 필요해요. 기기를 고객에게 맡겨도 돼요.
-      </p>
-      <QrScanner onScan={scan} checkExit={(pin) => placeApi.checkExitPin(pin).then((r) => r.ok)} />
-    </Card>
-  )
-}
 
 /** 셀프 인증 태블릿: 포토존 앞 태블릿에서 사용자가 직접 QR · 코드로 인증 */
-function KioskCard({ zoneId, connected, onChange }: { zoneId: string; connected: boolean; onChange: () => void }) {
+function KioskPanel({ zoneId, connected, onChange }: { zoneId: string; connected: boolean; onChange: () => void }) {
   const [busy, setBusy] = useState(false)
 
   async function useThisDevice() {
@@ -172,7 +138,7 @@ function KioskCard({ zoneId, connected, onChange }: { zoneId: string; connected:
       title: '이 기기를 셀프 인증 태블릿으로 쓸까요?',
       message: connected
         ? '이미 연결된 태블릿은 끊기고 이 기기로 바뀌어요. 연결하면 이 기기에서는 자동으로 로그아웃돼요.'
-        : '연결하면 이 기기에서는 자동으로 로그아웃되고, 사용자가 직접 인증하는 화면만 보여요.',
+        : '연결하면 이 기기에서는 자동으로 로그아웃되고, 손님이 직접 인증하는 화면만 보여요.',
       confirmText: '태블릿으로 쓰기',
     })
     if (!ok) return
@@ -182,6 +148,8 @@ function KioskCard({ zoneId, connected, onChange }: { zoneId: string; connected:
       kioskToken.set(token)
       await signOut() // 태블릿에 관리자 로그인이 남지 않게
       go('/kiosk')
+    } catch (err) {
+      await alertDialog('태블릿을 연결하지 못했어요', (err as Error).message)
     } finally {
       setBusy(false)
     }
@@ -195,29 +163,58 @@ function KioskCard({ zoneId, connected, onChange }: { zoneId: string; connected:
   }
 
   return (
-    <div className="settings-modal-body">
-      <p className="muted">
-        포토존 앞에 태블릿을 세워 두면, 차례가 된 사용자가 직접 QR을 비추거나 6자리 코드를 눌러 촬영을 시작해요. 직원이 없어도 운영할 수 있어요.
-      </p>
-      <div className="btn-row modal-actions">
-        {connected && (
-          <Button variant="grey" onClick={disconnect}>
-            연결 끊기
+    <>
+      <Card>
+        <div className={`kiosk-status-card${connected ? ' on' : ''}`}>
+          <span className="kiosk-status-icon">
+            <Icon name="tablet_mac" />
+          </span>
+          <div>
+            <b>{connected ? '셀프 인증 태블릿이 연결돼 있어요' : '아직 연결된 태블릿이 없어요'}</b>
+            <p>
+              {connected
+                ? '손님이 차례가 되면 태블릿에서 직접 QR이나 6자리 코드로 인증하고 촬영을 시작해요.'
+                : '포토존 앞에 태블릿을 세워 두면 직원 없이도 손님이 직접 인증하고 촬영을 시작해요.'}
+            </p>
+          </div>
+        </div>
+        <div className="btn-row">
+          {connected && (
+            <Button variant="grey" onClick={disconnect}>
+              연결 끊기
+            </Button>
+          )}
+          <Button loading={busy} onClick={useThisDevice}>
+            <Icon name="tablet_mac" size={18} />
+            {connected ? '이 기기로 바꾸기' : '이 기기를 태블릿으로 쓰기'}
           </Button>
-        )}
-        <Button loading={busy} onClick={useThisDevice}>
-          <Icon name="tablet_mac" size={18} />
-          이 기기를 태블릿으로 쓰기
-        </Button>
-      </div>
-    </div>
+        </div>
+      </Card>
+
+      <Card title="이렇게 설치해요">
+        <ol className="kiosk-setup">
+          <li>
+            <b>포토존 앞에 태블릿을 세워요</b>
+            <span>손님이 QR을 비추기 쉽게 앞 카메라가 보이는 쪽으로 두세요.</span>
+          </li>
+          <li>
+            <b>태블릿에서 관리자·직원 계정으로 로그인 후 "이 기기를 태블릿으로 쓰기"</b>
+            <span>연결되면 자동으로 로그아웃되고 손님용 인증 화면만 보여요.</span>
+          </li>
+          <li>
+            <b>나가기 비밀번호를 정해 두세요</b>
+            <span>관광지 관리 홈 › 나가기 비밀번호. 손님이 태블릿을 마음대로 끄지 못해요.</span>
+          </li>
+        </ol>
+      </Card>
+    </>
   )
 }
 
-type Panel = 'photo' | 'info' | 'location' | 'rules' | 'kiosk' | null
+type Panel = 'photo' | 'banner' | 'info' | 'location' | 'rules' | null
 
 /** 포토존 설정: 묶음 목록으로 한눈에 보고, 고칠 항목만 모달로 열어요 */
-function ZoneSettingsPanel({ zone, run, refresh }: { zone: PlaceZoneDetail['zone']; run: (fn: () => Promise<unknown>) => Promise<void>; refresh: () => void }) {
+function ZoneSettingsPanel({ zone, run }: { zone: PlaceZoneDetail['zone']; run: (fn: () => Promise<unknown>) => Promise<void> }) {
   const [panel, setPanel] = useState<Panel>(null)
   const close = () => setPanel(null)
   const save = (fn: () => Promise<unknown>) => run(fn).then(close)
@@ -260,9 +257,15 @@ function ZoneSettingsPanel({ zone, run, refresh }: { zone: PlaceZoneDetail['zone
       <Card flush title="포토존 정보">
         <ListRow
           left={zone.photo ? <img className="settings-thumb" src={zone.photo} alt="" /> : <IconBox icon="add_photo_alternate" grey />}
-          title="대표 사진"
-          description={zone.photo ? '사진이 올라가 있어요' : '아직 사진이 없어요'}
+          title="목록 사진"
+          description={zone.photo ? '포토존 목록 카드에 보여요 (16:9)' : '아직 사진이 없어요'}
           onClick={() => setPanel('photo')}
+        />
+        <ListRow
+          left={zone.banner ? <img className="settings-thumb" src={zone.banner} alt="" /> : <IconBox icon="panorama" grey />}
+          title="상세 배너 사진"
+          description={zone.banner ? '포토존 화면 맨 위에 보여요 (3:1)' : '없으면 목록 사진을 써요'}
+          onClick={() => setPanel('banner')}
         />
         <ListRow left={<IconBox icon="edit_note" grey />} title="이름 · 안내 태그" description={`${zone.name}${zone.tags.length ? ` · 태그 ${zone.tags.length}개` : ''}`} onClick={() => setPanel('info')} />
         <ListRow
@@ -279,35 +282,42 @@ function ZoneSettingsPanel({ zone, run, refresh }: { zone: PlaceZoneDetail['zone
         />
       </Card>
 
-      <Card flush title="현장 기기">
-        <ListRow
-          left={<IconBox icon="tablet_mac" grey />}
-          title="셀프 인증 태블릿"
-          description="포토존 앞 태블릿에서 사용자가 직접 인증해요"
-          right={<Badge tone={zone.kioskConnected ? 'green' : 'grey'}>{zone.kioskConnected ? '연결됨' : '연결 안 됨'}</Badge>}
-          chevron
-          onClick={() => setPanel('kiosk')}
-        />
-      </Card>
 
       <Card flush>
         <ListRow left={<IconBox icon="delete" danger />} title={<span className="danger-text">포토존 삭제</span>} description="예약 기록 · 후기까지 모두 지워져요" onClick={removeZone} />
       </Card>
 
       {panel === 'photo' && (
-        <Modal title="대표 사진" onClose={close}>
-          <PhotoPicker
-            photo={zone.photo}
+        <Modal title="목록 사진" onClose={close}>
+          <PhotoForm
+            current={zone.photo}
             icon={zone.icon}
             seed={zone.id}
-            onPick={(blob) => save(() => placeApi.uploadPhoto(zone.id, blob))}
-            onRemove={() => save(() => placeApi.deletePhoto(zone.id))}
+            aspect={16 / 9}
+            outWidth={1280}
+            emptyLabel="목록 사진 올리기"
+            onCancel={close}
+            onSave={(blob) => save(() => (blob ? placeApi.uploadPhoto(zone.id, blob) : placeApi.deletePhoto(zone.id)))}
+          />
+        </Modal>
+      )}
+      {panel === 'banner' && (
+        <Modal title="상세 배너 사진" onClose={close} size="lg">
+          <PhotoForm
+            current={zone.banner}
+            icon={zone.icon}
+            seed={zone.id}
+            aspect={3}
+            outWidth={1800}
+            emptyLabel="배너 사진 올리기"
+            onCancel={close}
+            onSave={(blob) => save(() => (blob ? placeApi.uploadBanner(zone.id, blob) : placeApi.deleteBanner(zone.id)))}
           />
         </Modal>
       )}
       {panel === 'info' && (
         <Modal title="이름 · 안내 태그" onClose={close}>
-          <ZoneInfoForm zone={zone} onSave={(v) => save(() => placeApi.updateZone(zone.id, v))} />
+          <ZoneInfoForm zone={zone} onCancel={close} onSave={(v) => save(() => placeApi.updateZone(zone.id, v))} />
         </Modal>
       )}
       {panel === 'location' && (
@@ -317,21 +327,68 @@ function ZoneSettingsPanel({ zone, run, refresh }: { zone: PlaceZoneDetail['zone
       )}
       {panel === 'rules' && (
         <Modal title="운영 규칙 · 소개" onClose={close}>
-          <ZoneSettingsForm zone={zone} onSave={(v) => save(() => placeApi.updateZone(zone.id, v))} />
-        </Modal>
-      )}
-      {panel === 'kiosk' && (
-        <Modal title="셀프 인증 태블릿" onClose={close}>
-          <KioskCard
-            zoneId={zone.id}
-            connected={!!zone.kioskConnected}
-            onChange={() => {
-              refresh()
-              close()
-            }}
-          />
+          <ZoneSettingsForm zone={zone} onCancel={close} onSave={(v) => save(() => placeApi.updateZone(zone.id, v))} />
         </Modal>
       )}
     </>
+  )
+}
+
+/** 사진 모달 내용: 고르고 자른 사진은 미리 보기만 하고, "저장"을 눌러야 올려요 */
+function PhotoForm({
+  current,
+  icon,
+  seed,
+  aspect,
+  outWidth,
+  emptyLabel,
+  onSave,
+  onCancel,
+}: {
+  current: string | null
+  icon: string
+  seed: string
+  aspect: number
+  outWidth: number
+  emptyLabel: string
+  /** blob 이 null 이면 사진 빼기 */
+  onSave: (blob: Blob | null) => Promise<unknown>
+  onCancel: () => void
+}) {
+  const [pending, setPending] = useState<{ blob: Blob; url: string } | 'remove' | null>(null)
+  const [busy, setBusy] = useState(false)
+  const shown = pending === 'remove' ? null : pending ? pending.url : current
+
+  useEffect(() => () => {
+    if (pending && pending !== 'remove') URL.revokeObjectURL(pending.url)
+  }, [pending])
+
+  async function submit() {
+    if (!pending) return
+    setBusy(true)
+    await onSave(pending === 'remove' ? null : pending.blob).finally(() => setBusy(false))
+  }
+
+  return (
+    <div className="settings-modal-body">
+      <PhotoPicker
+        photo={shown}
+        icon={icon}
+        seed={seed}
+        aspect={aspect}
+        outWidth={outWidth}
+        emptyLabel={emptyLabel}
+        onPick={(blob) => setPending({ blob, url: URL.createObjectURL(blob) })}
+        onRemove={shown ? () => setPending('remove') : undefined}
+      />
+      <ModalActions>
+        <Button variant="grey" onClick={onCancel}>
+          취소
+        </Button>
+        <Button onClick={submit} loading={busy} disabled={!pending}>
+          {pending === 'remove' ? '사진 빼고 저장' : '저장'}
+        </Button>
+      </ModalActions>
+    </div>
   )
 }

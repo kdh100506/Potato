@@ -15,7 +15,8 @@ export type ZoneRow = {
   description: string
   emoji: string // 아이콘 이름 (Google Material Symbols)
   tags: string // 관광지가 정한 안내 태그 (JSON 배열)
-  photo_url: string | null // 대표 사진
+  photo_url: string | null // 목록 사진
+  banner_url: string | null // 상세 배너 사진
   kiosk_token_hash: string | null // 셀프 인증 태블릿 연결
   lat: number | null // 지도 위치
   lng: number | null
@@ -176,6 +177,7 @@ export function zoneSummary(zone: ZoneRow, now = Date.now()) {
     icon: CATEGORY_ICON[zone.place_category] ?? 'place',
     tags: parseTags(zone.tags),
     photo: zone.photo_url ?? null,
+    banner: zone.banner_url ?? null,
     location: zone.lat !== null && zone.lng !== null ? { lat: zone.lat, lng: zone.lng } : null,
     placeLocation: zone.place_lat !== null && zone.place_lng !== null ? { lat: zone.place_lat, lng: zone.place_lng } : null,
     maxShootSec: zone.max_shoot_sec,

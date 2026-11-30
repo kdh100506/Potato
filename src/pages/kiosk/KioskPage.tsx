@@ -41,7 +41,7 @@ function NotConnected() {
           <li>관광지 관리 › 포토존 › 설정 › <b>셀프 인증 태블릿</b>에서 "이 기기를 태블릿으로 쓰기"를 눌러요.</li>
           <li>연결되면 자동으로 로그아웃되고 이 화면이 사용자용으로 바뀌어요.</li>
         </ol>
-        <Button href="#/login?kind=place&next=%2Fplace">기관 로그인</Button>
+        <Button href="#/login?next=%2Fplace">로그인</Button>
       </div>
     </div>
   )
@@ -50,7 +50,7 @@ function NotConnected() {
 const RESULT_MS = 4500
 
 function Kiosk({ onDisconnected }: { onDisconnected: () => void }) {
-  const { data, error } = useLive(kioskApi.state, [])
+  const { data, error, refresh } = useLive(kioskApi.state, [])
   const now = useNow()
   const [result, setResult] = useState<KioskResult | null>(null)
   const [busy, setBusy] = useState(false)
@@ -64,6 +64,34 @@ function Kiosk({ onDisconnected }: { onDisconnected: () => void }) {
       onDisconnected()
     }
   }, [error, onDisconnected])
+
+  // 전체 화면: 브라우저는 사용자가 한 번 눌러야 켤 수 있어서 "눌러서 시작" 화면을 보여줘요.
+  // 손님이 Esc 등으로 전체 화면을 끄면 다시 이 화면이 떠요. (나가려면 자물쇠 → 관광지 비밀번호)
+  const canFullscreen = typeof document.documentElement.requestFullscreen === 'function'
+  const [isFull, setIsFull] = useState(() => !!document.fullscreenElement)
+  useEffect(() => {
+    const on = () => setIsFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', on)
+    return () => document.removeEventListener('fullscreenchange', on)
+  }, [])
+  const enterFull = () => document.documentElement.requestFullscreen?.().catch(() => {})
+
+  // 연결돼 있는 동안 다른 화면으로 못 가게 (뒤로 가기 · 주소 바꾸기 → 다시 태블릿 화면) + 창 닫기 전 확인
+  useEffect(() => {
+    const stay = () => {
+      if (location.hash !== '#/kiosk') location.replace('#/kiosk')
+    }
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('hashchange', stay)
+    window.addEventListener('beforeunload', warn)
+    return () => {
+      window.removeEventListener('hashchange', stay)
+      window.removeEventListener('beforeunload', warn)
+    }
+  }, [])
 
   // 화면이 꺼지지 않게 (지원하는 브라우저만)
   useEffect(() => {
@@ -87,6 +115,7 @@ function Kiosk({ onDisconnected }: { onDisconnected: () => void }) {
     setBusy(true)
     try {
       setResult(await kioskApi.checkin(input))
+      refresh() // 왼쪽 상태도 바로 바꿔요
     } catch (err) {
       setResult({ result: 'invalid', message: (err as Error).message, number: null })
     } finally {
@@ -123,12 +152,17 @@ function Kiosk({ onDisconnected }: { onDisconnected: () => void }) {
   return (
     <div className="kiosk">
       <header className="kiosk-head">
-        <span className="kiosk-zone-icon" style={{ background: cat.color }}>
-          <Icon name={cat.icon} filled />
+        {/* 포테이토 로고 + 포토존 이름 */}
+        <span className="kiosk-brand">
+          <Icon name="photo_camera" filled />
+          포테이토
         </span>
         <div className="kiosk-zone">
-          <span>{zone.placeName}</span>
           <h1>{zone.name}</h1>
+          <span>
+            <Icon name={cat.icon} size={16} filled />
+            {zone.placeName}
+          </span>
         </div>
         <span className="kiosk-clock">{new Date(now).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</span>
         <button
@@ -153,9 +187,23 @@ function Kiosk({ onDisconnected }: { onDisconnected: () => void }) {
               </span>
               <b className="kiosk-number">{active.number}번</b>
               <span className="kiosk-countdown">{fmtClock(remaining)}</span>
-              <p>마음껏 찍으세요! 다 찍으면 아래 버튼을 눌러 주세요.</p>
-              <button type="button" className="kiosk-finish" onClick={() => kioskApi.finish().catch(() => {})}>
-                촬영 끝
+              <p>
+                마음껏 찍으세요!
+                <br />
+                다 찍으면 휴대폰 번호표나 아래 버튼에서 촬영을 끝내 주세요.
+              </p>
+              <button
+                type="button"
+                className="kiosk-finish"
+                onClick={() =>
+                  kioskApi
+                    .finish()
+                    .catch(() => {})
+                    .finally(refresh)
+                }
+              >
+                <Icon name="check" />
+                촬영 끝내기
               </button>
             </>
           ) : active?.status === 'called' ? (
@@ -176,10 +224,12 @@ function Kiosk({ onDisconnected }: { onDisconnected: () => void }) {
               <span className="kiosk-status-label">
                 <Icon name="bolt" filled /> 대기 없음
               </span>
-              <b className="kiosk-idle-title">지금 바로 찍을 수 있어요</b>
-              <p>휴대폰으로 아래 QR을 찍어 번호표를 받으면 바로 차례가 와요.</p>
+              <b className="kiosk-idle-title">
+                지금 바로 찍을 수 있어요
+              </b>
+              <p className="kiosk-idle-sub">휴대폰 카메라로 QR을 찍고 번호표를 받으세요</p>
               <div className="kiosk-book-qr">
-                <QrCode value={bookUrl} size={150} />
+                <QrCode value={bookUrl} size={200} />
               </div>
             </>
           )}
@@ -198,8 +248,8 @@ function Kiosk({ onDisconnected }: { onDisconnected: () => void }) {
 
         {/* 오른쪽: 셀프 인증 */}
         <section className="kiosk-auth">
-          <h2>예약하셨나요?</h2>
-          <p className="kiosk-auth-sub">번호표 화면의 QR을 카메라에 비추거나, 6자리 코드를 눌러 주세요.</p>
+          <h2>번호표 인증</h2>
+          <p className="kiosk-auth-sub">번호표의 QR을 카메라에 비춰 주세요.</p>
 
           <div className="kiosk-camera">
             {cameraOn && !cameraError ? (
@@ -215,9 +265,20 @@ function Kiosk({ onDisconnected }: { onDisconnected: () => void }) {
             )}
           </div>
 
+          <p className="kiosk-or">또는 6자리 코드를 눌러 주세요</p>
+
           <PinPad onComplete={(code) => submit({ code })} disabled={busy || !!result} keyboard={!locking} keypad="always" />
         </section>
       </main>
+
+      {/* 전체 화면이 아니면: 눌러서 전체 화면으로 (자물쇠는 위에 그대로 있어서 관리자는 나갈 수 있어요) */}
+      {canFullscreen && !isFull && !locking && (
+        <button type="button" className="kiosk-start" onClick={enterFull}>
+          <Icon name="fullscreen" />
+          <b>화면을 눌러 시작해 주세요</b>
+          <span>전체 화면으로 바뀌어요. 끄려면 오른쪽 위 자물쇠를 2초 누르고 관광지 비밀번호를 넣어 주세요.</span>
+        </button>
+      )}
 
       {/* 인증 결과: 화면 전체에 크게 */}
       {result && <ResultOverlay result={result} onClose={() => setResult(null)} />}
@@ -228,6 +289,7 @@ function Kiosk({ onDisconnected }: { onDisconnected: () => void }) {
           onCancel={() => setLocking(false)}
           onUnlocked={() => {
             kioskToken.set(null)
+            if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
             onDisconnected()
           }}
         />
