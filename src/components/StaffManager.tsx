@@ -82,7 +82,7 @@ export default function StaffManager() {
           함께 관리하는 사람 <span className="staff-count">직원 {staffCount}명</span>
         </h3>
         {error && <Callout tone="error">{error}</Callout>}
-        {!members && !error && <Loading />}
+        {!members && !error && <Loading variant="rows" />}
         {members && (
           <ul className="staff-list">
             {members.map((m) => (

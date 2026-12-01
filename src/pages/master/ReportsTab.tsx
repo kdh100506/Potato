@@ -17,7 +17,7 @@ const FILTERS = ['신고', '포테이토 문의', '관광지 문의'] as const
 export default function ReportsTab({ reports: all, error }: Props) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('신고')
   if (error) return <Callout tone="error">{error}</Callout>
-  if (!all) return <Loading />
+  if (!all) return <Loading variant="card" />
   const groupOf = (r: Inquiry): (typeof FILTERS)[number] => (r.kind === 'report' ? '신고' : r.target === 'service' ? '포테이토 문의' : '관광지 문의')
   const reports = all.filter((r) => groupOf(r) === filter)
   const counts = Object.fromEntries(FILTERS.map((f) => [f, all.filter((r) => groupOf(r) === f).length]))

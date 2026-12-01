@@ -1,4 +1,4 @@
-// 화면 뼈대용 컴포넌트: Top · Card · BottomCTA · StatGrid · EmptyState · Loading
+// 화면 뼈대용 컴포넌트: Top · Card · BottomCTA · StatGrid · EmptyState
 import type { CSSProperties, ReactNode } from 'react'
 import Icon from './Icon.tsx'
 
@@ -148,6 +148,3 @@ export function EmptyState({
   )
 }
 
-export function Loading() {
-  return <div className="loading" role="status" aria-label="불러오는 중" />
-}

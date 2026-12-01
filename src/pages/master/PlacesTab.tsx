@@ -19,7 +19,7 @@ export default function PlacesTab({ places, error, onChange }: Props) {
   const [notice, setNotice] = useState<string | null>(null)
 
   if (error) return <Callout tone="error">{error}</Callout>
-  if (!places) return <Loading />
+  if (!places) return <Loading variant="card" />
 
   const open = places.find((p) => p.id === openId)
 

@@ -2923,9 +2923,11 @@ button.list-row:focus-visible {
   font-size: 16px;
   font-weight: 600;
 }
-.region-select .select-panel {
-  min-width: 220px;
-  left: auto;
+@media (min-width: 768px) {
+  .region-select .select-panel {
+    min-width: 220px;
+    left: auto;
+  }
 }
 .region-select .select-list li.selected .select-option-text small {
   color: var(--primary-700);
@@ -8020,4 +8022,219 @@ body:has(.booking-pill) .call-banner-wrap {
 .zone-hero-notes .icon {
   font-size: 16px !important;
   color: var(--grey-500);
+}
+
+/* 휴대폰 셀렉트: 다른 모달과 같은 하단 시트 (손잡이로 끌어내려 닫기, 닫기 버튼 없음) */
+@media (max-width: 767px) {
+  .select-panel {
+    left: 0 !important;
+    right: 0 !important;
+    width: auto !important;
+    max-height: 72vh;
+    padding-top: 10px;
+    box-shadow: 0 -8px 30px rgba(25, 31, 40, 0.12);
+  }
+  .select-panel > .sheet-grip {
+    height: 24px;
+    margin: 0;
+  }
+  .select-sheet-head {
+    padding: 4px 20px 10px;
+    touch-action: none;
+  }
+  .select-sheet-head button {
+    display: none;
+  }
+  .select-panel .select-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 12px 16px;
+    overscroll-behavior: contain;
+  }
+  .select-list li {
+    min-height: 56px;
+  }
+}
+
+/* ───────── 스켈레톤: 불러오는 동안 실제 화면 모양을 회색으로 ───────── */
+.sk {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eef0f3 0%, #f7f8fa 40%, #eef0f3 80%) 0 0 / 300% 100%;
+  animation: sk-shine 1.4s ease-in-out infinite;
+}
+@keyframes sk-shine {
+  from { background-position: 100% 0; }
+  to { background-position: -50% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk { animation: none; }
+}
+.sk-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: sk-in 0.2s ease-out 0.08s both;
+}
+@keyframes sk-in {
+  from { opacity: 0; }
+}
+.sk-card {
+  gap: 16px;
+}
+.sk-title {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 0 4px;
+}
+.sk-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sk-lines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sk-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sk-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 4px;
+}
+.sk-hero {
+  padding: 0;
+  overflow: hidden;
+  gap: 0;
+}
+.sk-photo {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+@media (min-width: 768px) {
+  .sk-photo { aspect-ratio: 21 / 8; }
+}
+.sk-hero-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 20px;
+}
+@media (min-width: 768px) {
+  .sk-hero-body { padding: 28px 32px; }
+}
+.sk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sk-split {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.sk-narrow {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sk-center {
+  align-items: center;
+  text-align: center;
+}
+.sk-kv {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line);
+}
+.sk-kv > div {
+  display: flex;
+  justify-content: space-between;
+}
+.sk-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.sk-stats .sk-card {
+  gap: 10px;
+  padding: 18px 16px;
+}
+.sk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sk-rows-only,
+.sk-rows {
+  padding: 4px 0;
+}
+
+/* ───────── 오류 화면 ───────── */
+.error-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 64px 20px 40px;
+}
+.error-page-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+  border-radius: 24px;
+  background: var(--grey-100);
+  color: var(--grey-500);
+}
+.error-page-icon .icon {
+  font-size: 36px;
+}
+.error-page-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+.error-page-desc {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text-sub);
+}
+.error-page-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-top: 18px;
 }

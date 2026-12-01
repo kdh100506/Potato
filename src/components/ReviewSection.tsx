@@ -6,7 +6,7 @@ import { useLive } from '../hooks/useLive.ts'
 import type { Review } from '../types/index.ts'
 import { fmtDate } from '../utils/format.ts'
 import { Stars, StarInput } from './StarRating.tsx'
-import { Button, Callout, Card, Modal, TextArea, ModalActions } from './ui/index.ts'
+import { Button, Callout, Card, Loading, Modal, TextArea, ModalActions } from './ui/index.ts'
 import MoreMenu from './MoreMenu.tsx'
 import InquiryModal from './InquiryModal.tsx'
 import { go } from '../utils/navigation.ts'
@@ -66,7 +66,7 @@ export default function ReviewSection({ zoneId, focus, highlight }: { zoneId: st
   }
 
   if (error) return <Callout tone="error">{error}</Callout>
-  if (!data) return null
+  if (!data) return <Loading variant="card" />
 
   const total = data.count
   return (

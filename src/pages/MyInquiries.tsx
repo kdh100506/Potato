@@ -51,7 +51,7 @@ function List() {
       {asking && <InquiryModal target="service" onClose={() => setAsking(false)} />}
       {editing && <InquiryModal target="edit" inquiry={editing} onClose={() => setEditing(null)} />}
       {error && <Callout tone="error">{error}</Callout>}
-      {!data && !error && <Loading />}
+      {!data && !error && <Loading variant="card" />}
       {data?.length === 0 && (
         <Card>
           <EmptyState icon="forum" title="보낸 문의·신고가 없어요" description="포토존 화면의 ⋯ 버튼에서 문의하거나 신고할 수 있어요." />

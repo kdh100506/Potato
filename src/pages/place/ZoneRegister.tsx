@@ -138,7 +138,7 @@ export default function ZoneRegister() {
               others={home.zones}
             />
           ) : (
-            <Loading />
+            <Loading variant="box" />
           )}
         </Card>
 

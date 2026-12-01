@@ -43,7 +43,7 @@ function List() {
         onChange={setFilter}
       />
       {error && <Callout tone="error">{error}</Callout>}
-      {!data && !error && <Loading />}
+      {!data && !error && <Loading variant="card" />}
       {data && shown.length === 0 && (
         <Card>
           <EmptyState icon="forum" title={filter === 'open' ? '답변을 기다리는 문의가 없어요' : '답변한 문의가 없어요'} />

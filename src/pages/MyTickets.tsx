@@ -23,7 +23,7 @@ function MyTicketsInner() {
     <>
       <Top title="내 예약" />
       {error && <Callout tone="error">{error}</Callout>}
-      {!tickets && !error && <Loading />}
+      {!tickets && !error && <Loading variant="card" />}
 
       {tickets && (
         <Card flush grid={open.length > 0} title={`진행 중 ${open.length}건`}>

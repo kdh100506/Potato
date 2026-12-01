@@ -19,7 +19,7 @@ export default function ApplicationsTab({ applications, error, onChange }: Props
   const [notice, setNotice] = useState<string | null>(null)
 
   if (error) return <Callout tone="error">{error}</Callout>
-  if (!applications) return <Loading />
+  if (!applications) return <Loading variant="card" />
 
   const pending = applications.filter((a) => a.status === 'pending')
   const done = applications.filter((a) => a.status !== 'pending')
