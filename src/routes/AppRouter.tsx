@@ -1,18 +1,33 @@
+import { lazy, Suspense } from 'react'
 import Home from '../pages/Home.tsx'
 import ZonePage from '../pages/ZonePage.tsx'
-import TicketPage from '../pages/TicketPage.tsx'
-import MyTickets from '../pages/MyTickets.tsx'
-import MyPage from '../pages/MyPage.tsx'
-import MyInquiries from '../pages/MyInquiries.tsx'
-import Login from '../pages/auth/Login.tsx'
-import Signup from '../pages/auth/Signup.tsx'
-import PlacePage from '../pages/place/PlacePage.tsx'
-import PlaceApply from '../pages/place/PlaceApply.tsx'
-import ApplicationStatus from '../pages/place/ApplicationStatus.tsx'
-import ZoneRegister from '../pages/place/ZoneRegister.tsx'
-import PlaceZone from '../pages/place/PlaceZone.tsx'
-import PlaceInquiries from '../pages/place/PlaceInquiries.tsx'
-import MasterPage from '../pages/master/MasterPage.tsx'
+import ErrorPage from '../components/ErrorPage.tsx'
+import { Loading } from '../components/ui/index.ts'
+import type { LoadingVariant } from '../components/ui/index.ts'
+import { load } from './routeLoaders.ts'
+
+// 자주 쓰는 첫 화면(홈·포토존)만 바로 싣고, 나머지는 그 화면을 열 때 불러와요.
+const TicketPage = lazy(load.ticket)
+const MyTickets = lazy(load.tickets)
+const MyPage = lazy(load.me)
+const MyInquiries = lazy(load.inquiries)
+const Login = lazy(load.login)
+const Signup = lazy(load.signup)
+const PlacePage = lazy(load.place)
+const PlaceApply = lazy(load.apply)
+const ApplicationStatus = lazy(load.application)
+const ZoneRegister = lazy(load.zoneRegister)
+const PlaceZone = lazy(load.placeZone)
+const PlaceInquiries = lazy(load.placeInquiries)
+const MasterPage = lazy(load.master)
+
+/** 화면을 불러오는 동안 보일 스켈레톤 모양 */
+function fallbackFor(path: string): LoadingVariant {
+  if (path.startsWith('/ticket/') || path.startsWith('/place/application/')) return 'ticket'
+  if (path === '/place' || path.startsWith('/place/zone/')) return 'dashboard'
+  if (path === '/place/apply' || path === '/place/zones/new' || path === '/login' || path === '/signup') return 'form'
+  return 'list'
+}
 
 /**
  * 주소(# 뒤 경로) → 화면
@@ -38,11 +53,21 @@ import MasterPage from '../pages/master/MasterPage.tsx'
  *  /master                    제휴 요청 수락/거절 · 관광지 (추가·관리)
  */
 export default function AppRouter({ path: fullPath }: { path: string }) {
+  const [path] = fullPath.split('?')
+  return (
+    <Suspense fallback={<Loading variant={fallbackFor(path)} />}>
+      <Route path={fullPath} />
+    </Suspense>
+  )
+}
+
+function Route({ path: fullPath }: { path: string }) {
   const [path, query = ''] = fullPath.split('?')
   const params = new URLSearchParams(query)
   const next = params.get('next') || '/'
   let m: RegExpMatchArray | null
 
+  if (path === '/' || path === '') return <Home />
   if (path === '/login') return <Login next={params.get('next') || (params.get('kind') === 'place' ? '/place' : '/')} />
   if (path === '/signup') return <Signup staff={params.get('kind') === 'place'} next={next} />
   if (path === '/me') return <MyPage />
@@ -60,5 +85,5 @@ export default function AppRouter({ path: fullPath }: { path: string }) {
   if (path === '/place/inquiries') return <PlaceInquiries />
 
   if (path === '/master') return <MasterPage />
-  return <Home />
+  return <ErrorPage kind="notfound" />
 }

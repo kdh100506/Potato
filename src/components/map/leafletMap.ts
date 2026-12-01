@@ -1,5 +1,6 @@
 // OpenStreetMap 지도 (Leaflet) — 카카오 키가 없을 때
 import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import type { LatLng } from '../../types/index.ts'
 import { KOREA_BOUNDS, MIN_ZOOM, PIN_SIZE, pinElement, roundLatLng } from './mapCore.ts'
 import type { MapHandle, PinSpec } from './mapCore.ts'
