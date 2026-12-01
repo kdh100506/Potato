@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ErrorPage from '../components/ErrorPage.tsx'
 import { api } from '../services/api.ts'
 import { useLive } from '../hooks/useLive.ts'
 import { REGIONS } from '../utils/format.ts'
@@ -7,7 +8,7 @@ import CategoryFilter from '../components/CategoryFilter.tsx'
 import ZoneTile from '../components/ZoneTile.tsx'
 import ZoneMap from '../components/map/ZoneMap.tsx'
 import SearchBox from '../components/SearchBox.tsx'
-import { Callout, EmptyState, Loading, SelectField, Tabs, Top } from '../components/ui/index.ts'
+import { EmptyState, Loading, SelectField, Tabs, Top } from '../components/ui/index.ts'
 
 type View = 'list' | 'map'
 
@@ -21,7 +22,7 @@ function readView(): View {
 
 /** 사용자: 포토존 목록 */
 export default function Home() {
-  const { data: zones, error } = useLive(api.zones, [])
+  const { data: zones, error, failure, refresh } = useLive(api.zones, [])
   const [region, setRegion] = useState('전체')
   const [category, setCategory] = useState('all')
   const [query, setQuery] = useState('')
@@ -70,14 +71,15 @@ export default function Home() {
               description: zones ? (counts[r] ? `포토존 ${counts[r]}곳` : '아직 포토존이 없어요') : undefined,
             }))}
             onChange={setRegion}
+            sheetTitle="지역 고르기"
           />
         </div>
       </div>
 
       {zones && <CategoryFilter value={category} counts={catCounts} onChange={setCategory} />}
 
-      {error && <Callout tone="error">서버에 연결할 수 없어요. {error}</Callout>}
-      {!zones && !error && <Loading />}
+      {error && <ErrorPage failure={failure} onRetry={refresh} />}
+      {!zones && !error && <Loading variant="zones" />}
 
       {zones && (
         <>

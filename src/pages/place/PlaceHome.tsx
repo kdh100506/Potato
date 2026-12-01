@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ErrorPage from '../../components/ErrorPage.tsx'
 import { placeApi } from '../../services/api.ts'
 import PlaceInfoEditor from '../../components/PlaceInfoEditor.tsx'
 import StaffManager from '../../components/StaffManager.tsx'
@@ -10,20 +11,20 @@ import { fmtWait } from '../../utils/format.ts'
 import { categoryOf } from '../../utils/categories.ts'
 import CongestionBadge from '../../components/CongestionBadge.tsx'
 import {
-  Badge, Button, Callout, Icon, Card, EmptyState, IconBox, ListRow, Loading, Modal, StatGrid, Top,
+  Badge, Button, Icon, Card, EmptyState, IconBox, ListRow, Loading, Modal, StatGrid, Top,
 } from '../../components/ui/index.ts'
 
 /** 관광지 관리자 홈: 우리 포토존들의 현재 상태 */
 export default function PlaceHome() {
   const { user } = useAuth()
-  const { data, error, refresh } = useLive(() => placeApi.me().catch(handleAuthError), [user?.placeId])
+  const { data, error, failure, refresh } = useLive(() => placeApi.me().catch(handleAuthError), [user?.placeId])
   const [editingInfo, setEditingInfo] = useState(false)
   const [staffOpen, setStaffOpen] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
   const inquiries = useLive(() => placeApi.inquiries().catch(() => []), [user?.placeId])
   const openInquiries = (inquiries.data ?? []).filter((i) => i.status === 'open').length
 
-  if (!data) return error ? <Callout tone="error">{error}</Callout> : <Loading />
+  if (!data) return error ? <ErrorPage failure={failure} onRetry={refresh} /> : <Loading variant="dashboard" />
 
   const { place, zones, role, hasExitPin } = data
   const isAdmin = role === 'admin'

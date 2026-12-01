@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ErrorPage from '../../components/ErrorPage.tsx'
 import type { FormEvent } from 'react'
 import { placeApi } from '../../services/api.ts'
 import { useAuth } from '../../hooks/useAuth.ts'
@@ -24,9 +25,9 @@ export default function PlaceApply({ editId }: { editId?: string | null }) {
 
 /** 수정할 요청을 불러온 뒤 폼을 채워서 보여줌 */
 function EditLoader({ id }: { id: string }) {
-  const { data, error } = useLive(() => placeApi.application(id), [id])
-  if (error) return <Callout tone="error">{error}</Callout>
-  if (!data) return <Loading />
+  const { data, error, failure, refresh } = useLive(() => placeApi.application(id), [id])
+  if (error) return <ErrorPage failure={failure} onRetry={refresh} />
+  if (!data) return <Loading variant="form" />
   if (data.status !== 'pending') return <Callout tone="warn">이미 처리된 요청은 수정할 수 없어요.</Callout>
   const { placeName, region, category, location, address, message, contactName, contactPhone, contactEmail } = data
   return <ApplyForm editId={id} initial={{ placeName, region, category, location, address, message, contactName, contactPhone, contactEmail }} />

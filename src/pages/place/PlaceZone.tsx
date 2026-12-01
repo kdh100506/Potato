@@ -1,4 +1,5 @@
 import { alertDialog, confirmDialog } from '../../services/dialog.ts'
+import ErrorPage from '../../components/ErrorPage.tsx'
 import { useEffect, useState } from 'react'
 import { kioskToken, placeApi } from '../../services/api.ts'
 import { signOut } from '../../services/auth.ts'
@@ -21,7 +22,7 @@ type Tab = 'device' | 'list' | 'settings'
 
 /** 관광지 관리자: 포토존 하나 운영 (셀프 인증 태블릿 · 예약 목록 · 설정) */
 export default function PlaceZone({ id }: { id: string }) {
-  const { data, error, refresh } = useLive(() => placeApi.zone(id).catch(handleAuthError), [id])
+  const { data, error, failure, refresh } = useLive(() => placeApi.zone(id).catch(handleAuthError), [id])
   const now = useNow()
   const [tab, setTab] = useState<Tab>('device')
   const [actionError, setActionError] = useState<string | null>(null)
@@ -36,7 +37,7 @@ export default function PlaceZone({ id }: { id: string }) {
     }
   }
 
-  if (!data) return error ? <Callout tone="error">{error}</Callout> : <Loading />
+  if (!data) return error ? <ErrorPage failure={failure} onRetry={refresh} /> : <Loading variant="dashboard" />
 
   const { zone, queue, stats } = data
   const active = queue.find((t) => t.status === 'called' || t.status === 'shooting')

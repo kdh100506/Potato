@@ -1,4 +1,5 @@
 import { useState, useId } from 'react'
+import ErrorPage from '../components/ErrorPage.tsx'
 import type { CSSProperties } from 'react'
 import { categoryOf } from '../utils/categories.ts'
 import { tagIcon } from '../utils/zoneOptions.ts'
@@ -27,12 +28,12 @@ export default function ZonePage({ id, focusReview, reviewId }: { id: string; fo
   const [helpOpen, setHelpOpen] = useState(false)
   const [inquiry, setInquiry] = useState<InquiryKind | null>(null)
   const { user } = useAuth()
-  const { data: zone, error } = useLive(() => api.zone(id), [id])
+  const { data: zone, error, failure, refresh } = useLive(() => api.zone(id), [id])
   // 문의 · 신고는 로그인한 계정만 (답변을 받아야 해서)
   const openInquiry = (kind: InquiryKind) => (user ? setInquiry(kind) : go(`/login?next=${encodeURIComponent(`/zone/${id}`)}`))
 
-  if (error) return <Callout tone="error">{error}</Callout>
-  if (!zone) return <Loading />
+  if (error) return <ErrorPage failure={failure} onRetry={refresh} />
+  if (!zone) return <Loading variant="zone" />
 
   const busyNow = zone.waitingCount > 0 || zone.nowServing !== null
   const cat = categoryOf(zone.category)

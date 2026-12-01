@@ -1,8 +1,8 @@
 import { StrictMode } from 'react'
-import 'leaflet/dist/leaflet.css'
 import { createRoot } from 'react-dom/client'
 import './style/index.css'
 import App from './App.tsx'
+import { ErrorBoundary } from './components/ErrorPage.tsx'
 import { startKoreanWrap } from './utils/koreanWrap.ts'
 
 const root = document.getElementById('root')!
@@ -15,6 +15,8 @@ startKoreanWrap(root)
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary resetKey="app">
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )

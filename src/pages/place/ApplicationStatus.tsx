@@ -1,4 +1,5 @@
 import { placeApi } from '../../services/api.ts'
+import ErrorPage from '../../components/ErrorPage.tsx'
 import { useLive } from '../../hooks/useLive.ts'
 import RequireLogin from '../../components/RequireLogin.tsx'
 import { go } from '../../utils/navigation.ts'
@@ -16,10 +17,10 @@ export default function ApplicationStatus({ id }: { id: string }) {
 }
 
 function StatusView({ id }: { id: string }) {
-  const { data: a, error } = useLive(() => placeApi.application(id), [id])
+  const { data: a, error, failure, refresh } = useLive(() => placeApi.application(id), [id])
 
-  if (error) return <Callout tone="error">{error}</Callout>
-  if (!a) return <Loading />
+  if (error) return <ErrorPage failure={failure} onRetry={refresh} />
+  if (!a) return <Loading variant="ticket" />
 
   return (
     <>

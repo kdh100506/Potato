@@ -1,4 +1,5 @@
 import { confirmDialog } from '../services/dialog.ts'
+import ErrorPage from '../components/ErrorPage.tsx'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { go } from '../utils/navigation.ts'
@@ -23,7 +24,7 @@ export default function TicketPage({ id }: { id: string }) {
 }
 
 function TicketView({ id }: { id: string }) {
-  const { data: t, error, refresh } = useLive(() => api.ticket(id), [id])
+  const { data: t, error, failure, refresh } = useLive(() => api.ticket(id), [id])
   // QR은 예약한 계정만 받을 수 있음. 열려 있는 예약일 때만 불러온다.
   const open = t ? isOpenStatus(t.status) : false
   const { data: qr } = useLive(() => (open ? api.qr(id) : Promise.resolve(null)), [id, open])
@@ -61,8 +62,8 @@ function TicketView({ id }: { id: string }) {
     }
   }
 
-  if (error) return <Callout tone="error">{error}</Callout>
-  if (!t) return <Loading />
+  if (error) return <ErrorPage failure={failure} onRetry={refresh} />
+  if (!t) return <Loading variant="ticket" />
 
   const remaining = t.deadline ? t.deadline - now : 0
   const total = t.status === 'shooting' ? t.zone.maxShootSec * 1000 : t.zone.callGraceSec * 1000
