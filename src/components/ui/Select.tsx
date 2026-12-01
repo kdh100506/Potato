@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode, CSSProperties } from 'react'
 import Icon from './Icon.tsx'
 import { useInvalid } from '../../utils/validation.ts'
+import { useSheetDrag } from '../../hooks/useSheetDrag.ts'
 
 export type SelectOption<V extends string | number> = { value: V; label: string; description?: string }
 
@@ -15,6 +16,8 @@ type Props<V extends string | number> = {
   onChange: (value: V) => void
   placeholder?: string
   required?: boolean
+  /** 휴대폰 시트 제목 (라벨이 없을 때) */
+  sheetTitle?: string
 }
 
 /**
@@ -32,6 +35,7 @@ export default function SelectField<V extends string | number>({
   onChange,
   placeholder = '선택하세요',
   required,
+  sheetTitle,
 }: Props<V>) {
   const id = useId()
   const [open, setOpen] = useState(false)
@@ -45,6 +49,7 @@ export default function SelectField<V extends string | number>({
   const listRef = useRef<HTMLUListElement>(null)
   const selected = options.find((o) => o.value === value)
   const invalid = useInvalid('항목을 골라 주세요.')
+  const { sheetRef, handlers: dragHandlers } = useSheetDrag(() => setOpen(false))
 
   function openList() {
     setActive(Math.max(0, options.findIndex((o) => o.value === value)))
@@ -173,9 +178,10 @@ export default function SelectField<V extends string | number>({
         {open && (
           <>
             <div className="select-backdrop" onClick={() => setOpen(false)} />
-            <div className="select-panel" style={floatStyle}>
-              <div className="select-sheet-head">
-                <b>{label ?? placeholder}</b>
+            <div className="select-panel" style={floatStyle} ref={sheetRef}>
+              <div className="sheet-grip" aria-hidden="true" {...dragHandlers} />
+              <div className="select-sheet-head" {...dragHandlers}>
+                <b>{label ?? sheetTitle ?? placeholder}</b>
                 <button type="button" aria-label="닫기" onClick={() => setOpen(false)}>
                   <Icon name="close" />
                 </button>
