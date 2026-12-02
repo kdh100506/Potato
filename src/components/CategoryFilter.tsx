@@ -17,7 +17,7 @@ export default function CategoryFilter({ value, counts, onChange }: { value: str
             type="button"
             role="radio"
             aria-checked={on}
-            className={`category-chip${on ? ' on' : ''}`}
+            className={`category-chip${on ? ' on' : ''}${c.key === 'all' ? ' is-all' : ''}`}
             style={{ '--cat': c.color } as CSSProperties}
             onClick={() => onChange(on && c.key !== 'all' ? 'all' : c.key)}
           >

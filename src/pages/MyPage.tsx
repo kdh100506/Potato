@@ -6,7 +6,8 @@ import { useAuth } from '../hooks/useAuth.ts'
 import { go } from '../utils/navigation.ts'
 import RequireLogin from '../components/RequireLogin.tsx'
 import InquiryModal from '../components/InquiryModal.tsx'
-import { Button, Callout, Card, Checkbox, IconBox, ListRow, Modal, TextField, ModalActions } from '../components/ui/index.ts'
+import { Button, Callout, Card, Checkbox, IconBox, ListRow, Modal, Switch, TextField, ModalActions } from '../components/ui/index.ts'
+import { isDarkNow, setThemeMode } from '../services/theme.ts'
 
 /** 마이: 내 계정 · 권한 · 바로가기 · 비밀번호 · 로그아웃 */
 export default function MyPage() {
@@ -25,6 +26,7 @@ function MyPageInner() {
 
   const settings = (
     <>
+      <ThemeCard />
       <Card flush title="계정 설정">
         <ListRow left={<IconBox icon="badge" grey />} title="이름 바꾸기" onClick={() => setPanel('name')} />
         <ListRow left={<IconBox icon="lock" grey />} title="비밀번호 바꾸기" onClick={() => setPanel('password')} />
@@ -232,5 +234,26 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
           </Button>
         </ModalActions>
     </form>
+  )
+}
+
+/** 다크 모드 켜고 끄기 (처음엔 기기 설정을 따라요) */
+function ThemeCard() {
+  const [dark, setDark] = useState(isDarkNow)
+  return (
+    <Card flush title="화면">
+      <div className="settings-switches">
+        <Switch
+          checked={dark}
+          onChange={(v) => {
+            setDark(v)
+            setThemeMode(v ? 'dark' : 'light')
+          }}
+          icon={dark ? 'dark_mode' : 'light_mode'}
+          label="다크 모드"
+          description={dark ? '어두운 화면으로 보고 있어요.' : '밝은 화면으로 보고 있어요.'}
+        />
+      </div>
+    </Card>
   )
 }

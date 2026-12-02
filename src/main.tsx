@@ -4,6 +4,7 @@ import './style/index.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorPage.tsx'
 import { startKoreanWrap } from './utils/koreanWrap.ts'
+import { startTheme } from './services/theme.ts'
 
 const root = document.getElementById('root')!
 
@@ -12,6 +13,7 @@ const root = document.getElementById('root')!
 document.addEventListener('invalid', (e) => e.preventDefault(), true)
 
 startKoreanWrap(root)
+startTheme()
 
 createRoot(root).render(
   <StrictMode>
