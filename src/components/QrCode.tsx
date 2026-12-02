@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import QRCode from 'qrcode'
 
 /** 문자열을 QR 이미지로 보여준다. */
 export default function QrCode({ value, size = 220 }: { value: string; size?: number }) {
@@ -7,7 +6,9 @@ export default function QrCode({ value, size = 220 }: { value: string; size?: nu
 
   useEffect(() => {
     let alive = true
-    QRCode.toDataURL(value, { width: size * 2, margin: 1, errorCorrectionLevel: 'M' })
+    // QR 만드는 코드는 QR이 필요할 때만 불러와요 (첫 화면을 가볍게)
+    import('qrcode')
+      .then(({ default: QRCode }) => QRCode.toDataURL(value, { width: size * 2, margin: 1, errorCorrectionLevel: 'M' }))
       .then((url) => alive && setSrc(url))
       .catch(() => alive && setSrc(null))
     return () => {

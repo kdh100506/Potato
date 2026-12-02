@@ -14,8 +14,18 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block" />
+    <!-- 아이콘: 앱에서 쓰는 것만 받아요 (새 아이콘을 쓰면 icon_names 에 이름을 알파벳 순으로 추가) -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=accessible,account_balance,account_circle,add,add_a_photo,add_photo_alternate,admin_panel_settings,apartment,apps,arrow_back_ios_new,attractions,autorenew,backspace,badge,beach_access,bolt,box,cancel,castle,category,celebration,chat,check,check_circle,chevron_right,child_friendly,chips,close,code,confirmation_number,content_copy,dark_mode,dashboard,delete,description,directions,directions_walk,done,drag_pan,eco,edit,edit_location_alt,edit_note,email,error,event_available,event_busy,expand_more,flag,forum,fullscreen,function,grass,group,groups,handshake,help,history,holiday_village,home,hourglass_disabled,hourglass_top,inbox,info,label,landscape,light,light_mode,list,local_florist,local_parking,location_city,location_on,lock,login,logout,manage_accounts,map,menu,message,money_off,more_horiz,my_location,nature,nightlight,north_west,notifications_active,palette,panorama,park,password,pause_circle,pending,person_off,person_remove,pets,photo,photo_camera,place,play_circle,preview,privacy,progress_activity,qr_code_2,qr_code_scanner,radio,rate_review,remove,report,resize,roofing,sailing,schedule,script,search,search_off,select,sell,settings,shield_person,star,stars,start,steps,storefront,support_agent,switch,tab,tablet_mac,temple_buddhist,timer,touch_app,tour,update,visibility,visibility_off,warning,waves,wb_twilight,wc,wifi_off,zoom_in,zoom_out&display=block" />
     <meta name="theme-color" content="#ffffff" />
+    <script>
+      // 화면 모드를 그리기 전에 먼저 적용 (하얀 화면이 깜빡이지 않게)
+      try {
+        var t = localStorage.getItem('potato.theme')
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+        var d = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        if (d) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#18181b')
+      } catch (e) {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>포테이토 · 포토존 원격 줄서기</title>
   </head>

@@ -1,5 +1,6 @@
 // HTTP 도우미
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { gzipSync } from 'node:zlib'
 
 export class HttpError extends Error {
   status: number
@@ -19,8 +20,16 @@ export type Ctx = {
 }
 
 export function send(res: ServerResponse, status: number, body: unknown) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
-  res.end(JSON.stringify(body))
+  const json = JSON.stringify(body)
+  const headers: Record<string, string> = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+  // 1KB 넘는 응답은 gzip 으로 줄여서 (포토존 목록처럼 커지는 응답)
+  if (json.length > 1024 && /\bgzip\b/.test(String(res.req?.headers['accept-encoding'] ?? ''))) {
+    res.writeHead(status, { ...headers, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' })
+    res.end(gzipSync(json))
+    return
+  }
+  res.writeHead(status, headers)
+  res.end(json)
 }
 
 export async function readJson(req: IncomingMessage): Promise<Body> {

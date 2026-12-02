@@ -49,7 +49,7 @@ export default function ZonePage({ id, focusReview, reviewId }: { id: string; fo
       <section className={`zone-hero${zone.banner ?? zone.photo ? ' has-photo' : ''}`}>
         {(zone.banner ?? zone.photo) && (
           <div className="zone-hero-media">
-            <img src={(zone.banner ?? zone.photo)!} alt={`${zone.name} 사진`} />
+            <img src={(zone.banner ?? zone.photo)!} alt={`${zone.name} 사진`} fetchPriority="high" decoding="async" />
           </div>
         )}
         <div className="zone-hero-body">

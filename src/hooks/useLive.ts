@@ -14,6 +14,7 @@ export function toFailure(e: unknown): LoadFailure {
 /**
  * 데이터를 불러오고, 서버 변경 알림이 오면 다시 불러온다.
  * 알림이 잘 오면 10초마다, 알림이 막혀 있으면(isLive=false) 2초마다 직접 다시 불러온다.
+ * 화면이 가려져 있으면 쉬었다가, 다시 보이면 바로 불러온다.
  *  - 한 번 본 화면은 저장해 둔 데이터를 바로 보여줘요 (스켈레톤이 매번 깜빡이지 않게)
  *  - 이미 내용이 떠 있으면 잠깐 연결이 끊겨도 오류 화면으로 바꾸지 않아요
  */
@@ -46,15 +47,24 @@ export function useLive<T>(load: () => Promise<T>, deps: unknown[]) {
     const off = subscribeUpdates(run)
     let last = Date.now()
     const timer = setInterval(() => {
+      if (document.hidden) return // 다른 탭·앱을 보는 동안은 쉬어요 (배터리·데이터 절약)
       if (Date.now() - last >= (isLive() ? 10_000 : 2_000)) {
         last = Date.now()
         run()
       }
     }, 1000)
+    // 다시 돌아오면 바로 새로 불러와요
+    const onVisible = () => {
+      if (document.hidden) return
+      last = Date.now()
+      run()
+    }
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       alive = false
       off()
       clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, version])

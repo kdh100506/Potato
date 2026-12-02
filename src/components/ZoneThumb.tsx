@@ -35,7 +35,7 @@ export default function ZoneThumb({
 }) {
   return (
     <div className={`zone-thumb${photo ? '' : ` no-photo tone-${toneOf(seed)}`}${className ? ` ${className}` : ''}`} style={style}>
-      {photo ? <img src={photo} alt={alt} loading="lazy" /> : <Icon name={icon} className="zone-thumb-icon" />}
+      {photo ? <img src={photo} alt={alt} loading="lazy" decoding="async" /> : <Icon name={icon} className="zone-thumb-icon" />}
       {children}
     </div>
   )
