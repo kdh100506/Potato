@@ -149,7 +149,6 @@ function render(v: LoadingVariant) {
     case 'form':
       return (
         <>
-          <Title />
           <CardBlock>
             {[0, 1, 2].map((i) => (
               <div className="sk-field" key={i}>
@@ -162,12 +161,9 @@ function render(v: LoadingVariant) {
       )
     case 'list':
       return (
-        <>
-          <Title />
-          <CardBlock>
-            <Rows />
-          </CardBlock>
-        </>
+        <CardBlock>
+          <Rows />
+        </CardBlock>
       )
     case 'rows':
       return <Rows n={3} />
@@ -181,12 +177,9 @@ function render(v: LoadingVariant) {
       return <Skeleton w="100%" h={260} r={14} />
     default:
       return (
-        <>
-          <Title />
-          <CardBlock>
-            <Rows n={3} />
-          </CardBlock>
-        </>
+        <CardBlock>
+          <Rows n={3} />
+        </CardBlock>
       )
   }
 }
