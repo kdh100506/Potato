@@ -28,6 +28,7 @@ export default function InviteCode() {
       title: '기관 코드를 다시 발급할까요?',
       message: '지금 코드로는 더 이상 가입할 수 없어요. 이미 가입한 직원은 그대로예요.',
       confirmText: '다시 발급',
+      danger: true,
     })
     if (!ok) return
     setBusy(true)
