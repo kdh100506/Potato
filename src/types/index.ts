@@ -40,11 +40,51 @@ export type Zone = {
   nowServing: { number: number; status: TicketStatus } | null
   estWaitSec: number
   congestion: Congestion
+  /** 운영 상태: 운영 중 · 운영 종료(운영 시간 밖) · 점검 중 */
+  status: OpStatus
+  /** 운영 시간 (없으면 항상 운영) */
+  hours: { open: string; close: string } | null
+  /** 직접 고른 상태: 휴무 · 점검 중 (자동이면 null) */
+  manual: OpManual
+  /** 정기 휴무 요일 (0=일요일) */
+  closedDays: number[]
+  /** 휴무 · 점검 안내 (직접 고른 상태일 때만) */
+  maintenanceNote: string | null
 }
 
 export type ZoneDetail = Zone & {
   queue: { number: number; status: TicketStatus; partySize: number }[]
+  /** 이 관광지의 편의·관리 시설 */
+  facilities: Facility[]
 }
+
+/** 관광지 시설 (편의시설 · 관리시설) — utils/facilities.ts 의 종류 */
+export type Facility = {
+  id: string
+  kind: string
+  name: string
+  description: string
+  location: LatLng
+  /** 운영 상태: 운영 중 · 운영 종료(운영 시간 밖) · 점검 중 */
+  status: OpStatus
+  /** 운영 시간 (없으면 항상 운영) */
+  hours: { open: string; close: string } | null
+  /** 직접 고른 상태: 휴무 · 점검 중 (자동이면 null) */
+  manual: OpManual
+  /** 정기 휴무 요일 (0=일요일) */
+  closedDays: number[]
+  /** 휴무 · 점검 안내 (직접 고른 상태일 때만) */
+  maintenanceNote: string | null
+}
+
+export type FacilityForm = Pick<Facility, 'kind' | 'name' | 'description' | 'location'>
+
+export type OpStatus = 'open' | 'closed' | 'holiday' | 'maintenance'
+/** 직접 고른 상태 (자동이면 null) */
+export type OpManual = 'holiday' | 'maintenance' | null
+
+/** 운영 설정 바꾸기 (보낸 것만 바뀌어요) */
+export type OperationForm = { hours?: { open: string; close: string } | null; closedDays?: number[]; manual?: 'auto' | 'holiday' | 'maintenance'; maintenanceNote?: string }
 
 export type Ticket = {
   id: string
@@ -143,6 +183,7 @@ export type PlaceInfoForm = Omit<PlaceInfo, 'id'>
 export type PlaceHome = {
   place: PlaceInfo
   zones: (Zone & { today: TodayStats })[]
+  facilities: Facility[]
   /** 내 역할 */
   role: PlaceRole
   /** 나가기 비밀번호를 정했는지 */

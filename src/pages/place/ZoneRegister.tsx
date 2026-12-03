@@ -80,6 +80,11 @@ export default function ZoneRegister() {
             nowServing: null,
             estWaitSec: 0,
             congestion: 'low',
+    status: 'open',
+    hours: null,
+    manual: null,
+    closedDays: [],
+    maintenanceNote: null,
           }}
         />
       </Card>

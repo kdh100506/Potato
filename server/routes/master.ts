@@ -13,6 +13,7 @@ import { removeImage } from '../uploads.ts'
 import type { ZoneRow } from '../queue.ts'
 import { assertNoOpenTickets, validateContact, validatePlaceInfo, validateRegion, validateCategory, readLocation, grantablePlaceUser, memberView } from './place.ts'
 import type { ApplicationRow, PlaceRow } from './place.ts'
+import { fq } from '../facilities.ts'
 
 const q = {
   applications: db.prepare(`
@@ -206,6 +207,7 @@ export async function masterRoutes({ req, res, method, path }: Ctx): Promise<boo
       q.deleteReviewsOfPlace.run(p.id)
       q.deleteInquiriesOfPlace.run(p.id)
       q.deleteZonesOfPlace.run(p.id)
+      fq.deleteOfPlace.run(p.id)
       q.removeAdminsOfPlace.run(p.id)
       q.detachApplicationsOfPlace.run(p.id)
       q.deletePlace.run(p.id)

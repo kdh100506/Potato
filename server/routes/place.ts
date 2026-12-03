@@ -15,6 +15,9 @@ import {
   sql, getZone, getTicket, openTickets, isActive, zoneSummary, ticketView, todayStats, afterChange, broadcast,
 } from '../queue.ts'
 import type { ZoneRow, TicketRow } from '../queue.ts'
+import { fq, facilityView, placeFacilities, readFacility } from '../facilities.ts'
+import { readOperation } from '../operation.ts'
+import type { FacilityRow } from '../facilities.ts'
 
 export const REGIONS = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주']
 
@@ -77,6 +80,7 @@ const q = {
   setPhoto: db.prepare('UPDATE zones SET photo_url = ? WHERE id = ?'),
   setBanner: db.prepare('UPDATE zones SET banner_url = ? WHERE id = ?'),
   setLocation: db.prepare('UPDATE zones SET lat = ?, lng = ? WHERE id = ?'),
+  setZoneOperation: db.prepare('UPDATE zones SET open_time = ?, close_time = ?, maintenance = ?, maintenance_note = ?, closed_days = ? WHERE id = ?'),
   deleteZoneReviews: db.prepare('DELETE FROM reviews WHERE zone_id = ?'),
   deleteZoneInquiries: db.prepare('DELETE FROM inquiries WHERE zone_id = ?'),
   updateApplication: db.prepare(
@@ -374,7 +378,7 @@ export async function placeRoutes({ req, res, method, path }: Ctx): Promise<bool
     const now = Date.now()
     const zones = (sql.placeZones.all(place.id) as ZoneRow[]).map((z) => ({ ...zoneSummary(z, now), today: todayStats(z.id) }))
     const hasExitPin = !!(q.exitPin.get(place.id) as { exit_pin_hash: string | null }).exit_pin_hash
-    send(res, 200, { place: placeInfo(place), zones, role: user.place_role, hasExitPin })
+    send(res, 200, { place: placeInfo(place), zones, facilities: placeFacilities(place.id), role: user.place_role, hasExitPin })
     return true
   }
 
@@ -446,6 +450,54 @@ export async function placeRoutes({ req, res, method, path }: Ctx): Promise<bool
     q.setPlaceLocation.run(...p.location, place.id)
     broadcast()
     send(res, 200, { place: placeInfo(q.place.get(place.id) as PlaceRow) })
+    return true
+  }
+
+  // ── 시설 (편의시설 · 관리시설) — 관리자 · 직원 모두 ──
+  if (method === 'POST' && path === '/api/place/facilities') {
+    const b = await readJson(req)
+    const f = readFacility(b)
+    const [lat, lng] = readLocation(b)
+    const id = `f${Date.now().toString(36)}`
+    fq.insert.run(id, place.id, f.kind, f.name, f.description, lat, lng, Date.now())
+    broadcast()
+    send(res, 201, facilityView(fq.get.get(id) as FacilityRow))
+    return true
+  }
+  // 운영 시간 · 점검 중 (포토존 · 시설)
+  if (method === 'PATCH' && (m = path.match(/^\/api\/place\/(zones|facilities)\/([\w-]+)\/operation$/))) {
+    const b = await readJson(req)
+    if (m[1] === 'zones') {
+      const zone = requireMyZone(place, m[2])
+      const o = readOperation(b, zone)
+      q.setZoneOperation.run(o.open_time, o.close_time, o.maintenance, o.maintenance_note, o.closed_days, zone.id)
+      afterChange(zone.id)
+      send(res, 200, zoneSummary(getZone(zone.id)!))
+    } else {
+      const row = fq.get.get(m[2]) as FacilityRow | undefined
+      if (!row || row.place_id !== place.id) throw new HttpError(404, '우리 관광지의 시설이 아니에요.')
+      const o = readOperation(b, row)
+      fq.setOperation.run(o.open_time, o.close_time, o.maintenance, o.maintenance_note, o.closed_days, row.id)
+      broadcast()
+      send(res, 200, facilityView(fq.get.get(row.id) as FacilityRow))
+    }
+    return true
+  }
+  if ((method === 'PATCH' || method === 'DELETE') && (m = path.match(/^\/api\/place\/facilities\/([\w-]+)$/))) {
+    const row = fq.get.get(m[1]) as FacilityRow | undefined
+    if (!row || row.place_id !== place.id) throw new HttpError(404, '우리 관광지의 시설이 아니에요.')
+    if (method === 'DELETE') {
+      fq.delete.run(row.id)
+      broadcast()
+      send(res, 200, { ok: true })
+      return true
+    }
+    const b = await readJson(req)
+    const f = readFacility(b)
+    const [lat, lng] = readLocation(b)
+    fq.update.run(f.kind, f.name, f.description, lat, lng, row.id)
+    broadcast()
+    send(res, 200, facilityView(fq.get.get(row.id) as FacilityRow))
     return true
   }
 

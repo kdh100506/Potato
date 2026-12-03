@@ -129,7 +129,7 @@ for (const [name, def] of [
 }
 
 // 이전 버전 DB에 칸 추가 (이미 있으면 건너뜀)
-function addColumn(table: string, name: string, def: string) {
+export function addColumn(table: string, name: string, def: string) {
   const cols = new Set((db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name))
   if (!cols.has(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${def}`)
 }
@@ -301,3 +301,10 @@ addColumn('inquiries', 'answerer_role', 'TEXT')   // 답변한 쪽: place(관광
 addColumn('inquiries', 'answerer_name', 'TEXT')   // 답변한 사람 이름
 addColumn('inquiries', 'review_author_id', 'TEXT')     // 신고한 후기를 쓴 사람 (후기가 지워져도 남김)
 addColumn('inquiries', 'review_author_name', 'TEXT')
+
+// 운영 시간 · 점검 (포토존) — 시간이 비어 있으면 항상 운영, 점검 중이면 시간과 상관없이 운영 안 함
+addColumn('zones', 'open_time', 'TEXT')                   // 'HH:MM' (한국 시간)
+addColumn('zones', 'close_time', 'TEXT')
+addColumn('zones', 'maintenance', 'INTEGER NOT NULL DEFAULT 0')
+addColumn('zones', 'maintenance_note', 'TEXT')
+addColumn('zones', 'closed_days', 'TEXT')               // 정기 휴무 요일 '0,6' (0=일요일)

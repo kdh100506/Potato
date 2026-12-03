@@ -20,11 +20,12 @@ export const MAP_PROVIDER: 'kakao' | 'osm' = KAKAO_KEY ? 'kakao' : 'osm'
  * 핀
  *  - place: 관광지 (관광지 종류 색 · 아이콘, 큰 물방울)
  *  - zone: 관광지 안의 포토존 (작은 흰 핀)
+ *  - facility: 관광지 시설 (화장실 · 주차장 등, 더 작은 색 핀)
  */
 export type PinSpec = {
   id: string
   position: LatLng
-  kind: 'place' | 'zone'
+  kind: 'place' | 'zone' | 'facility'
   icon: string
   color: string
   /** 마우스를 올리면 보이는 이름 */
@@ -35,7 +36,7 @@ export type PinSpec = {
   popup?: () => HTMLElement
 }
 
-export const PIN_SIZE = { place: [44, 52], zone: [34, 40] } as const
+export const PIN_SIZE = { place: [44, 52], zone: [34, 40], facility: [28, 33] } as const
 
 /** 핀 DOM (문자열 HTML 을 쓰지 않아 이름 등이 HTML 로 해석되지 않아요) */
 export function pinElement(p: Pick<PinSpec, 'kind' | 'icon' | 'color' | 'label' | 'faded'> & { editing?: boolean }) {

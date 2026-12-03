@@ -6,6 +6,7 @@ export const load = {
   zoneRegister: () => import('../pages/place/ZoneRegister.tsx'),
   placeZone: () => import('../pages/place/PlaceZone.tsx'),
   placeInquiries: () => import('../pages/place/PlaceInquiries.tsx'),
+  placeFacility: () => import('../pages/place/PlaceFacility.tsx'),
   master: () => import('../pages/master/MasterPage.tsx'),
 }
 

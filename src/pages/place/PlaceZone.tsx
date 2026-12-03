@@ -9,14 +9,13 @@ import { useNow } from '../../hooks/useNow.ts'
 import type { PlaceZoneDetail, Ticket } from '../../types/index.ts'
 import { fmtClock, fmtMin, fmtWait, numBoxClass, statusLabel } from '../../utils/format.ts'
 import CongestionBadge from '../../components/CongestionBadge.tsx'
+import OperationCard from '../../components/OperationCard.tsx'
 import ZoneSettingsForm from '../../components/ZoneSettingsForm.tsx'
 import ZoneInfoForm from '../../components/ZoneInfoForm.tsx'
 import PhotoPicker from '../../components/PhotoPicker.tsx'
 import ZoneLocationForm from '../../components/map/ZoneLocationForm.tsx'
 import { go } from '../../utils/navigation.ts'
-import {
-  Button, Callout, Card, EmptyState, Icon, IconBox, ListRow, Loading, Modal, StatGrid, Switch, Tabs, Top, ModalActions,
-} from '../../components/ui/index.ts'
+import { Button, Callout, Card, EmptyState, Icon, IconBox, ListRow, Loading, Modal, StatGrid, Switch, Tabs, Top, ModalActions } from '../../components/ui/index.ts'
 
 type Tab = 'device' | 'list' | 'settings'
 
@@ -129,7 +128,6 @@ function QueueRow({ ticket: t, order, onExclude }: { ticket: Ticket; order: numb
   )
 }
 
-
 /** 셀프 인증 태블릿: 포토존 앞 태블릿에서 사용자가 직접 QR · 코드로 인증 */
 function KioskPanel({ zoneId, connected, onChange }: { zoneId: string; connected: boolean; onChange: () => void }) {
   const [busy, setBusy] = useState(false)
@@ -172,11 +170,7 @@ function KioskPanel({ zoneId, connected, onChange }: { zoneId: string; connected
           </span>
           <div>
             <b>{connected ? '셀프 인증 태블릿이 연결돼 있어요' : '아직 연결된 태블릿이 없어요'}</b>
-            <p>
-              {connected
-                ? '손님이 차례가 되면 태블릿에서 직접 QR이나 6자리 코드로 인증하고 촬영을 시작해요.'
-                : '포토존 앞에 태블릿을 세워 두면 직원 없이도 손님이 직접 인증하고 촬영을 시작해요.'}
-            </p>
+            <p>{connected ? '손님이 차례가 되면 태블릿에서 직접 QR이나 6자리 코드로 인증하고 촬영을 시작해요.' : '포토존 앞에 태블릿을 세워 두면 직원 없이도 손님이 직접 인증하고 촬영을 시작해요.'}</p>
           </div>
         </div>
         <div className="btn-row">
@@ -236,24 +230,31 @@ function ZoneSettingsPanel({ zone, run }: { zone: PlaceZoneDetail['zone']; run: 
 
   return (
     <>
-      <Card flush title="운영">
-        <div className="settings-switches">
-          <Switch
-            checked={zone.accepting}
-            onChange={(v) => run(() => placeApi.updateZone(zone.id, { accepting: v }))}
-            icon={zone.accepting ? 'event_available' : 'event_busy'}
-            label="예약 받기"
-            description={zone.accepting ? '사용자가 지금 예약할 수 있어요.' : '새 예약을 잠시 받지 않아요.'}
-          />
-          <Switch
-            checked={zone.active}
-            onChange={(v) => run(() => placeApi.updateZone(zone.id, { active: v }))}
-            icon={zone.active ? 'visibility' : 'visibility_off'}
-            label="사용자 앱에 공개"
-            description={zone.active ? '포토존 목록에 보여요.' : '목록에서 숨겨져 있어요.'}
-          />
-        </div>
-      </Card>
+      <OperationCard
+        target="zones"
+        id={zone.id}
+        status={zone.status}
+        manual={zone.manual}
+        hours={zone.hours}
+        closedDays={zone.closedDays}
+        maintenanceNote={zone.maintenanceNote}
+        onChange={() => run(() => Promise.resolve())}
+      >
+        <Switch
+          checked={zone.accepting}
+          onChange={(v) => run(() => placeApi.updateZone(zone.id, { accepting: v }))}
+          icon={zone.accepting ? 'event_available' : 'event_busy'}
+          label="예약 받기"
+          description={zone.accepting ? '사용자가 지금 예약할 수 있어요.' : '새 예약을 잠시 받지 않아요.'}
+        />
+        <Switch
+          checked={zone.active}
+          onChange={(v) => run(() => placeApi.updateZone(zone.id, { active: v }))}
+          icon={zone.active ? 'visibility' : 'visibility_off'}
+          label="사용자 앱에 공개"
+          description={zone.active ? '포토존 목록에 보여요.' : '목록에서 숨겨져 있어요.'}
+        />
+      </OperationCard>
 
       <Card flush title="포토존 정보">
         <ListRow
@@ -268,13 +269,13 @@ function ZoneSettingsPanel({ zone, run }: { zone: PlaceZoneDetail['zone']; run: 
           description={zone.banner ? '포토존 화면 맨 위에 보여요 (3:1)' : '없으면 목록 사진을 써요'}
           onClick={() => setPanel('banner')}
         />
-        <ListRow left={<IconBox icon="edit_note" grey />} title="이름 · 안내 태그" description={`${zone.name}${zone.tags.length ? ` · 태그 ${zone.tags.length}개` : ''}`} onClick={() => setPanel('info')} />
         <ListRow
-          left={<IconBox icon="location_on" grey />}
-          title="관광지 안 위치"
-          description={zone.location ? '지도에 핀이 있어요' : '아직 정하지 않았어요'}
-          onClick={() => setPanel('location')}
+          left={<IconBox icon="edit_note" grey />}
+          title="이름 · 안내 태그"
+          description={`${zone.name}${zone.tags.length ? ` · 태그 ${zone.tags.length}개` : ''}`}
+          onClick={() => setPanel('info')}
         />
+        <ListRow left={<IconBox icon="location_on" grey />} title="관광지 안 위치" description={zone.location ? '지도에 핀이 있어요' : '아직 정하지 않았어요'} onClick={() => setPanel('location')} />
         <ListRow
           left={<IconBox icon="timer" grey />}
           title="운영 규칙 · 소개"
@@ -282,7 +283,6 @@ function ZoneSettingsPanel({ zone, run }: { zone: PlaceZoneDetail['zone']; run: 
           onClick={() => setPanel('rules')}
         />
       </Card>
-
 
       <Card flush>
         <ListRow left={<IconBox icon="delete" danger />} title={<span className="danger-text">포토존 삭제</span>} description="예약 기록 · 후기까지 모두 지워져요" onClick={removeZone} />
@@ -360,9 +360,12 @@ function PhotoForm({
   const [busy, setBusy] = useState(false)
   const shown = pending === 'remove' ? null : pending ? pending.url : current
 
-  useEffect(() => () => {
-    if (pending && pending !== 'remove') URL.revokeObjectURL(pending.url)
-  }, [pending])
+  useEffect(
+    () => () => {
+      if (pending && pending !== 'remove') URL.revokeObjectURL(pending.url)
+    },
+    [pending],
+  )
 
   async function submit() {
     if (!pending) return

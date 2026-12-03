@@ -2,7 +2,7 @@
 //  authApi = 회원가입·로그인 / api = 사용자 / placeApi = 관광지 관리자 / masterApi = 서비스 관리자
 // 로그인했으면 모든 요청에 "Authorization: Bearer <토큰>" 을 붙여요.
 import type {
-  AccountSummary, Application, Inquiry, InquiryKind, ApplicationForm, AuthResult, MasterApplication, MasterPlace, PlaceForm, PlaceHome,
+  AccountSummary, Application, Facility, FacilityForm, OperationForm, Inquiry, InquiryKind, ApplicationForm, AuthResult, MasterApplication, MasterPlace, PlaceForm, PlaceHome,
   PlaceInfo, PlaceInfoForm, PlaceZoneDetail, Review, ReviewList, Ticket, User, VerifyResult, Zone, ZoneDetail, ZoneForm,
   ZoneSettings,
 } from '../types/index.ts'
@@ -105,6 +105,11 @@ export const placeApi = {
   addStaff: (username: string) => post<AccountSummary>('/place/members', { username }),
   removeStaff: (userId: string) => del(`/place/members/${userId}`),
   deleteZone: (id: string) => del(`/place/zones/${id}`),
+  addFacility: (f: FacilityForm) => post<Facility>('/place/facilities', f),
+  updateFacility: (id: string, f: FacilityForm) => patch<Facility>(`/place/facilities/${id}`, f),
+  deleteFacility: (id: string) => del(`/place/facilities/${id}`),
+  /** 운영 시간 · 점검 중 (포토존 · 시설) */
+  setOperation: (target: 'zones' | 'facilities', id: string, f: OperationForm) => patch(`/place/${target}/${id}/operation`, f),
   /** 대표 사진 올리기 (이미지 파일 그대로 보냄) */
   uploadPhoto: async (zoneId: string, image: Blob) => {
     const res = await fetch(`/api/place/zones/${zoneId}/photo`, {

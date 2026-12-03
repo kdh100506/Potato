@@ -10,6 +10,9 @@ import { useAuth } from '../../hooks/useAuth.ts'
 import { fmtWait } from '../../utils/format.ts'
 import { categoryOf } from '../../utils/categories.ts'
 import CongestionBadge from '../../components/CongestionBadge.tsx'
+import FacilityModal from './FacilityModal.tsx'
+import { FACILITY_GROUP_LABEL, facilityKind } from '../../utils/facilities.ts'
+import { fmtSchedule, opLabel, opTone } from '../../utils/operation.ts'
 import {
   Badge, Button, Icon, Card, EmptyState, IconBox, ListRow, Loading, Modal, StatGrid, Top,
 } from '../../components/ui/index.ts'
@@ -21,12 +24,14 @@ export default function PlaceHome() {
   const [editingInfo, setEditingInfo] = useState(false)
   const [staffOpen, setStaffOpen] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
+  const [addingFacility, setAddingFacility] = useState(false)
   const inquiries = useLive(() => placeApi.inquiries().catch(() => []), [user?.placeId])
   const openInquiries = (inquiries.data ?? []).filter((i) => i.status === 'open').length
 
   if (!data) return error ? <ErrorPage failure={failure} onRetry={refresh} /> : <Loading variant="dashboard" />
 
-  const { place, zones, role, hasExitPin } = data
+  const { place, zones, facilities, role, hasExitPin } = data
+
   const isAdmin = role === 'admin'
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { id: _id, ...placeForm } = place
@@ -80,6 +85,49 @@ export default function PlaceHome() {
           />
         )}
       </Card>
+
+      <Card flush grid title={`편의·관리 시설 ${facilities.length}곳`} right={
+          <Button size="sm" variant="grey" className="add-btn" onClick={() => setAddingFacility(true)}>
+            <Icon name="add" size={18} />
+            시설 추가
+          </Button>
+        }>
+        {facilities.map((f) => {
+          const k = facilityKind(f.kind)
+          return (
+            <ListRow
+              key={f.id}
+              href={`#/place/facility/${f.id}`}
+              left={<IconBox icon={k.icon} grey />}
+              title={f.name}
+              description={[FACILITY_GROUP_LABEL[k.group], k.label !== f.name ? k.label : '', f.hours || f.closedDays.length ? fmtSchedule(f) : '', f.description].filter(Boolean).join(' · ')}
+              right={
+                <Badge tone={opTone[f.status]}>
+                  {opLabel[f.status]}
+                </Badge>
+              }
+            />
+          )
+        })}
+        {facilities.length === 0 && (
+          <EmptyState
+            icon="wc"
+            title="등록한 시설이 없어요"
+            description="화장실 · 주차장 · 매점 같은 편의시설이나 관리사무소 · 의무실 같은 관리시설을 지도에 표시할 수 있어요."
+          />
+        )}
+      </Card>
+
+      {addingFacility && (
+        <FacilityModal
+          home={data}
+          onClose={() => setAddingFacility(false)}
+          onSaved={() => {
+            setAddingFacility(false)
+            refresh()
+          }}
+        />
+      )}
 
       {staffOpen && (
         <Modal title="직원 관리" onClose={() => setStaffOpen(false)}>

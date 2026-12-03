@@ -1,6 +1,7 @@
 // 대기열 규칙 · 데이터 조회 · 실시간 알림
 import type { ServerResponse } from 'node:http'
 import { db } from './db.ts'
+import { operationOf } from './operation.ts'
 
 export const MOVE_SEC = 60 // 호출받고 포토존까지 와서 준비하는 평균 시간(초)
 
@@ -24,6 +25,11 @@ export type ZoneRow = {
   call_grace_sec: number
   active: number
   accepting: number
+  open_time: string | null // 운영 시작 'HH:MM'
+  close_time: string | null // 운영 끝
+  maintenance: number // 점검 중 (1)
+  maintenance_note: string | null
+  closed_days: string | null // 정기 휴무 요일
   created_at: number
   place_title: string // 소속 관광지 이름 (JOIN)
   place_category: string // 소속 관광지 종류 (JOIN)
@@ -190,6 +196,7 @@ export function zoneSummary(zone: ZoneRow, now = Date.now()) {
     nowServing: active ? { number: active.number, status: active.status } : null,
     estWaitSec: Math.round(waiting.length * cycleSec + activeRemainingSec(zone, active, now)),
     congestion: congestionOf(waiting.length),
+    ...operationOf(zone, now),
   }
 }
 

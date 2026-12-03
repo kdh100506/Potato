@@ -18,6 +18,7 @@ const ApplicationStatus = lazy(load.application)
 const ZoneRegister = lazy(load.zoneRegister)
 const PlaceZone = lazy(load.placeZone)
 const PlaceInquiries = lazy(load.placeInquiries)
+const PlaceFacility = lazy(load.placeFacility)
 const MasterPage = lazy(load.master)
 
 /**
@@ -26,7 +27,7 @@ const MasterPage = lazy(load.master)
  */
 function fallbackFor(path: string) {
   if (path.startsWith('/ticket/') || path.startsWith('/place/application/')) return <Loading variant="ticket" />
-  if (path === '/place' || path.startsWith('/place/zone/')) return <Loading variant="dashboard" />
+  if (path === '/place' || path.startsWith('/place/zone/') || path.startsWith('/place/facility/')) return <Loading variant="dashboard" />
   return null
 }
 
@@ -61,6 +62,7 @@ function Route({ path: fullPath }: { path: string }) {
   if (path === '/place/zones/new') return <ZoneRegister />
   if ((m = path.match(/^\/place\/zone\/([\w-]+)$/))) return <PlaceZone id={m[1]} />
   if (path === '/place/inquiries') return <PlaceInquiries />
+  if ((m = path.match(/^\/place\/facility\/([\w-]+)$/))) return <PlaceFacility id={m[1]} />
 
   if (path === '/master') return <MasterPage />
   return <ErrorPage kind="notfound" />

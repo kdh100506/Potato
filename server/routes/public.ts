@@ -10,6 +10,8 @@ import {
   sql, getZone, getTicket, openTickets, zoneSummary, ticketView, afterChange, sseClients, startOfToday,
 } from '../queue.ts'
 import type { ZoneRow, TicketRow } from '../queue.ts'
+import { placeFacilities } from '../facilities.ts'
+import { closedMessage, operationOf } from '../operation.ts'
 
 function requirePublicZone(id: string) {
   const zone = getZone(id)
@@ -64,7 +66,7 @@ export async function publicRoutes({ req, res, method, path }: Ctx): Promise<boo
   if (method === 'GET' && (m = path.match(/^\/api\/zones\/([\w-]+)$/))) {
     const zone = requirePublicZone(m[1])
     const queue = openTickets(zone.id).map((t) => ({ number: t.number, status: t.status, partySize: t.party_size }))
-    send(res, 200, { ...zoneSummary(zone), queue })
+    send(res, 200, { ...zoneSummary(zone), queue, facilities: placeFacilities(zone.place_id) })
     return true
   }
 
@@ -73,6 +75,8 @@ export async function publicRoutes({ req, res, method, path }: Ctx): Promise<boo
     const user = requireUser(req)
     const zone = requirePublicZone(m[1])
     if (zone.accepting !== 1) throw new HttpError(409, '이 포토존은 지금 예약을 받지 않아요.')
+    const op = operationOf(zone)
+    if (op.status !== 'open') throw new HttpError(409, closedMessage(op))
     const body = await readJson(req)
     const name = text(body, 'name', '이름', 1, 20)
     const partySize = int(body, 'partySize', '인원', 1, 10, 1)

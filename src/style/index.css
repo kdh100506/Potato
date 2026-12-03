@@ -2346,15 +2346,16 @@ textarea.field-control.autosize {
 }
 
 /* 서비스 관리자 제목 + 로그아웃 */
+/* 제목 줄 오른쪽 버튼: 큰 제목과 같은 줄에 맞춰요 */
 .master-head {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
 }
 .master-head .btn {
-  margin-top: 20px;
   flex: none;
+  margin-bottom: 10px; /* 제목 아래 여백만큼 올려서 제목과 가운데를 맞춰요 */
 }
 
 /* 고른 목록 줄 */
@@ -7999,11 +8000,19 @@ body:has(.booking-pill) .call-banner-wrap {
 .zone-hero {
   border: 1px solid var(--line);
 }
+/* 예약 현황 숫자 넷: 세로 막대로 구분 (휴대폰은 2개씩 두 줄) */
 .zone-body .queue-numbers {
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 16px;
 }
-.zone-rules {
-  margin-top: 2px;
+@media (max-width: 559px) {
+  .zone-body .queue-numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .zone-body .queue-numbers > div:nth-child(3) {
+    border-left: 0;
+    padding-left: 4px;
+  }
 }
 
 /* 시설 안내: 작은 태그 모양 */
@@ -8380,3 +8389,260 @@ body:has(.booking-pill) .call-banner-wrap {
 :root[data-theme='dark'] .card,
 :root[data-theme='dark'] .profile-card,
 :root[data-theme='dark'] .zone-hero { box-shadow: none; border-color: transparent; }
+
+/* 지도 확대·축소 버튼 (카카오맵): 오른쪽 아래 모서리 안쪽 */
+.map-zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line), 0 2px 8px rgba(25, 31, 40, 0.12);
+}
+.map-zoom button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: var(--grey-800);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.map-zoom button + button {
+  border-top: 1px solid var(--line);
+}
+.map-zoom button:hover {
+  background: var(--grey-50);
+}
+.map-zoom button:active {
+  background: var(--grey-100);
+}
+
+/* 지도 안 아이콘 버튼 (카카오맵에서 보기): 확대·축소 버튼 위에 같은 모양으로 */
+.map-wrap {
+  position: relative;
+}
+.map-icon-btn {
+  position: absolute;
+  right: 12px;
+  bottom: 96px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--grey-800);
+  box-shadow: 0 0 0 1px var(--line), 0 2px 8px rgba(25, 31, 40, 0.12);
+}
+.map-icon-btn:hover {
+  background: var(--grey-50);
+}
+.map-icon-btn:active {
+  background: var(--grey-100);
+}
+
+/* 시설 핀 (화장실 · 주차장 등): 포토존 핀보다 작고 색이 채워진 핀 */
+.pin-facility {
+  width: 28px;
+  height: 33px;
+}
+.pin-facility .pin-head {
+  width: 28px;
+  height: 28px;
+  background: var(--pin);
+}
+.pin-facility .pin-head::after {
+  border-width: 6px 5px 0;
+}
+.pin-facility .pin-head .icon {
+  font-size: 15px;
+  color: #fff;
+}
+
+/* 포토존 상세 지도 아래: 관광지 시설 목록 */
+.facility-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.facility-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  border-radius: 8px;
+  background: var(--grey-100);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--grey-700);
+}
+.facility-chip .icon {
+  color: var(--pin);
+}
+
+/* 시설 자세히 보기: 정보 표 */
+.facility-info {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.facility-info > div {
+  display: flex;
+  gap: 16px;
+}
+.facility-info dt {
+  flex: none;
+  width: 56px;
+  font-size: 15px;
+  color: var(--text-sub);
+}
+.facility-info dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--grey-900);
+}
+
+/* 운영 시간 모달: 여는 ~ 닫는 시간 */
+.op-times {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.op-times > .field {
+  flex: 1;
+  min-width: 0;
+}
+.op-tilde {
+  padding-bottom: 16px;
+  color: var(--grey-500);
+}
+/* 포토존 상세: 점검 중 · 운영 종료 안내 */
+.queue-now.op-maintenance .queue-now-icon { background: var(--orange-50); color: var(--orange-500); }
+.queue-now.op-maintenance b { color: var(--orange-text); }
+.queue-now.op-closed .queue-now-icon { background: var(--grey-100); color: var(--grey-500); }
+.queue-now.op-closed b { color: var(--grey-800); }
+.facility-chip em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--orange-text);
+}
+.facility-chip.is-closed em { color: var(--grey-500); }
+.facility-chip.is-closed,
+.facility-chip.is-maintenance { opacity: 0.85; }
+
+
+/* 운영 시간 모달: 자주 쓰는 시간 · 쉬는 요일 */
+.op-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -4px;
+}
+.op-chip {
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--grey-100);
+  color: var(--grey-700);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.op-chip.on {
+  background: var(--primary-50);
+  color: var(--primary-700);
+  box-shadow: inset 0 0 0 1.5px var(--primary-500);
+}
+.op-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.op-day {
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--grey-100);
+  color: var(--grey-800);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.op-day.sun { color: var(--red-500); }
+.op-day.sat { color: var(--blue-500); }
+.op-day.on {
+  background: var(--grey-800);
+  color: var(--on-inverse);
+}
+.op-summary {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--grey-50);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--grey-700);
+}
+.thumb-badge.op-holiday { background: var(--blue-500); color: #fff; }
+.queue-now.op-holiday .queue-now-icon { background: var(--blue-50); color: var(--blue-500); }
+.queue-now.op-holiday b { color: var(--blue-600); }
+.facility-chip.is-holiday em { color: var(--blue-600); }
+
+/* 태블릿 설치 안내: 단계 사이 · 제목과 설명 사이 여유 */
+.kiosk-setup {
+  gap: 22px;
+  padding: 4px 0 2px;
+}
+.kiosk-setup li {
+  column-gap: 14px;
+  row-gap: 4px;
+  align-items: start;
+}
+.kiosk-setup li::before {
+  margin-top: -2px;
+}
+.kiosk-setup b {
+  line-height: 1.45;
+}
+.kiosk-setup span {
+  line-height: 1.55;
+}
+
+
+/* 모달의 부정적인 버튼(탈퇴 · 거절 · 삭제 등)은 확인 창과 같은 빨간 버튼으로 */
+.form-modal-foot .btn-danger,
+.modal-actions .btn-danger,
+.dialog .btn-danger {
+  background: var(--red-500);
+  color: #fff;
+}
+.form-modal-foot .btn-danger:hover:not(:disabled),
+.modal-actions .btn-danger:hover:not(:disabled),
+.dialog .btn-danger:hover:not(:disabled) {
+  background: #d93a47;
+}
+
+/* 상태 바꾸기 모달: 배경 없는 안내 한 줄 */
+.op-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-sub);
+}
+.op-hint .icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--grey-500);
+}
