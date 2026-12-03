@@ -55,7 +55,18 @@ export async function createKakaoMap(el: HTMLElement, center: LatLng, zoom: numb
   kakao.maps.event.addListener(map, 'drag', keepInside)
   kakao.maps.event.addListener(map, 'zoom_changed', keepInside)
   kakao.maps.event.addListener(map, 'dragend', keepInside)
-  map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT)
+  // 확대·축소 버튼: 카카오 기본 막대 대신 둥근 모서리 안쪽에 작게 (모서리에 잘리지 않게)
+  const zoomBox = document.createElement('div')
+  zoomBox.className = 'map-zoom'
+  for (const [label, d] of [['확대', -1], ['축소', 1]] as const) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.setAttribute('aria-label', label)
+    b.textContent = d < 0 ? '+' : '−'
+    b.onclick = () => map.setLevel(Math.min(toLevel(MIN_ZOOM), Math.max(1, map.getLevel() + d)))
+    zoomBox.appendChild(b)
+  }
+  el.appendChild(zoomBox)
 
   let overlays: kakao.maps.CustomOverlay[] = []
   let popup: kakao.maps.CustomOverlay | null = null
@@ -145,6 +156,7 @@ export async function createKakaoMap(el: HTMLElement, center: LatLng, zoom: numb
       overlays.forEach((o) => o.setMap(null))
       edit?.setMap(null)
       host.remove()
+      zoomBox.remove()
     },
   }
 }
